@@ -65,9 +65,38 @@ Route::middleware('periode')->group(function () {
 });
 
 
-Route::middleware('periode')->group(function () {
+Route::middleware('periode')->group(function(){
 
-    Route::get('/dashboard', [DashboardController::class, 'index'])
-        ->name('dashboard');
+
+    Route::get('/dashboard',
+    [DashboardController::class,'index'])
+    ->name('dashboard');
+
+
+    Route::resource('semis',
+    SemiController::class);
+
+
+    Route::resource('commandes',
+    CommandeController::class);
+
+
+    Route::resource('paiements',
+    PaiementController::class);
+
 
 });
+
+use App\Http\Controllers\PeriodeController;
+
+
+// Ces routes ne doivent PAS avoir le middleware periode
+
+Route::get('/periodes',
+    [PeriodeController::class,'index']
+)->name('periodes.index');
+
+
+Route::get('/periode/{periode}/choisir',
+    [PeriodeController::class,'choisir']
+)->name('periode.choisir');
