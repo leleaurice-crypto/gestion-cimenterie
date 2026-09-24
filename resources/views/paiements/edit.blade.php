@@ -1,67 +1,31 @@
 @extends('layouts.app')
 
+@section('titre', 'Modifier un paiement')
+
 @section('content')
 
-<div class="container">
+<a href="{{ route('commandes.show', $commande) }}" class="small text-decoration-none"><i class="bi bi-arrow-left"></i> Retour à la commande</a>
+<h1 class="h3 fw-bold mb-3">Modifier le paiement du {{ $paiement->date_paiement->format('d/m/Y') }}</h1>
 
-<div class="card shadow">
+@include('paiements._commande')
 
-<div class="card-header bg-warning text-dark">
+<div class="card shadow-sm">
+    <div class="card-body">
+        <form method="POST" action="{{ route('paiements.update', $paiement) }}">
+            @csrf
+            @method('PUT')
 
-<h4>Modifier un paiement</h4>
+            @include('paiements._form', [
+                'resteMax' => $commande->reste_a_payer + $paiement->montant_paye,
+                'commissionMax' => $commande->reste_commission + $paiement->commission_prelevee,
+            ])
 
-</div>
-
-<div class="card-body">
-
-<form method="POST" action="/paiements/{{ $paiement->id }}">
-
-@csrf
-@method('PUT')
-
-<div class="mb-3">
-
-<label>Montant payé</label>
-
-<input
-type="number"
-name="montant_paye"
-class="form-control"
-value="{{ $paiement->montant_paye }}">
-
-</div>
-
-<div class="mb-3">
-
-<label>Commission prélevée</label>
-
-<input
-type="number"
-name="commission_prelevee"
-class="form-control"
-value="{{ $paiement->commission_prelevee }}">
-
-</div>
-
-<button class="btn btn-success">
-
-💾 Enregistrer
-
-</button>
-
-<a href="/commandes/{{ $paiement->commande_id }}"
-class="btn btn-secondary">
-
-Annuler
-
-</a>
-
-</form>
-
-</div>
-
-</div>
-
+            <div class="mt-4 d-flex gap-2">
+                <button class="btn btn-success btn-lg"><i class="bi bi-check-lg"></i> Enregistrer</button>
+                <a href="{{ route('commandes.show', $commande) }}" class="btn btn-outline-secondary btn-lg">Annuler</a>
+            </div>
+        </form>
+    </div>
 </div>
 
 @endsection

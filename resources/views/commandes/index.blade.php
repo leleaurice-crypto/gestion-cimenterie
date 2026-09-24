@@ -1,374 +1,88 @@
 @extends('layouts.app')
 
+@section('titre', 'Commandes')
+
 @section('content')
 
-<div class="container-fluid">
-
-    <div class="card shadow">
-
-        <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
-
-            <h4 class="mb-0">
-                📦 Gestion des Commandes
-            </h4>
-
-            <a href="/commandes/create" class="btn btn-light">
-                + Nouvelle commande
-            </a>
-
-        </div>
-
-
-        <div class="card-body">
-
-
-            <div class="table-responsive">
-
-                <table class="table table-hover table-bordered align-middle">
-
-                    <thead class="table-dark">
-
-                        <tr>
-
-                            <th>N°</th>
-                            <th>Client</th>
-                            <th>Semi</th>
-                            <th>Type ciment</th>
-                            <th>Montant total</th>
-                            <th>Payé</th>
-                            <th>Reste</th>
-                            <th>Commission</th>
-                            <th>Reste Comm.</th>
-                            <th>Banque</th>
-                            <th>Statut</th>
-                            <th>Actions</th>
-
-                        </tr>
-
-                    </thead>
-
-
-                    <tbody>
-
-
-                    @foreach($commandes as $commande)
-
-
-                    <tr>
-
-
-                        <td>
-                            <span class="badge bg-secondary">
-                                {{ $loop->iteration }}
-                            </span>
-                        </td>
-
-
-                        <td>
-                            <strong>
-                                {{ $commande->client->nom }}
-                            </strong>
-                        </td>
-
-
-                        <td>
-                            {{ $commande->semi->numero }}
-                        </td>
-
-
-                        <td>
-
-                            @if($commande->ciment32 && $commande->ciment42)
-
-                                <span class="badge bg-info">
-                                    32.5 + 42.5
-                                </span>
-
-                            @elseif($commande->ciment32)
-
-                                <span class="badge bg-primary">
-                                    32.5
-                                </span>
-
-                            @elseif($commande->ciment42)
-
-                                <span class="badge bg-warning text-dark">
-                                    42.5
-                                </span>
-
-                            @endif
-
-                        </td>
-
-
-
-                        <td>
-                            <strong>
-                            {{ number_format($commande->montant_total,0,',',' ') }}
-                            </strong>
-                            FCFA
-                        </td>
-
-
-
-                        <td class="text-success">
-
-                            {{ number_format($commande->total_paye,0,',',' ') }}
-                            FCFA
-
-                        </td>
-
-
-
-                        <td class="text-danger">
-
-                            {{ number_format($commande->reste_a_payer,0,',',' ') }}
-                            FCFA
-
-                        </td>
-
-
-
-                        <td>
-
-                            {{ number_format($commande->commission_totale,0,',',' ') }}
-                            FCFA
-
-                        </td>
-
-
-
-
-                        <td>
-
-                            {{ number_format($commande->reste_commission,0,',',' ') }}
-                            FCFA
-
-                        </td>
-
-
-
-                        <td>
-
-                            @php
-
-                            $banque = $commande->total_paye 
-                            - $commande->commission_prelevee;
-
-                            @endphp
-
-
-                            <strong>
-                            {{ number_format($banque,0,',',' ') }}
-                            FCFA
-                            </strong>
-
-                        </td>
-
-
-
-
-                        <td>
-
-
-                            @if($commande->reste_a_payer <= 0)
-
-                                <span class="badge bg-success">
-                                    ✔ Payé
-                                </span>
-
-
-                            @elseif($commande->total_paye > 0)
-
-
-                                <span class="badge bg-warning text-dark">
-                                    ⚠ Partiel
-                                </span>
-
-
-                            @else
-
-
-                                <span class="badge bg-danger">
-                                    ✖ Impayé
-                                </span>
-
-
-                            @endif
-
-
-                        </td>
-
-
-
-                        <td>
-
-<a href="/commandes/{{ $commande->id }}/edit"
-class="btn btn-warning btn-sm">
-
-✏ Modifier
-
-</a>
-
-
-<a href="/commandes/{{ $commande->id }}"
-class="btn btn-info btn-sm">
-
-👁 Voir
-
-</a>
-
-
-
-<a href="/paiements/create/{{ $commande->id }}"
-class="btn btn-success btn-sm">
-
-💰 Paiement
-
-</a>
-
-
-
-<form action="/commandes/{{ $commande->id }}"
-method="POST"
-style="display:inline">
-
-
-@csrf
-
-@method('DELETE')
-
-
-<button 
-class="btn btn-danger btn-sm"
-onclick="return confirm('Supprimer cette commande ?')">
-
-🗑
-
-</button>
-
-
-</form>
-
-
-</td>
-
-
-                    </tr>
-
-
-                    @endforeach
-
-
-                    </tbody>
-
-
-                </table>
-
-
-            </div>
-
-
-        </div>
-
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <h1 class="h3 fw-bold mb-0">Commandes</h1>
+        <p class="text-muted mb-0">{{ $periodeActive->libelle }}</p>
     </div>
-
-</div>
-<div class="row mb-4">
-
-
-<div class="col-md-3">
-
-<div class="card shadow text-center">
-
-<div class="card-body">
-
-<h6>Total commandes</h6>
-
-<h3 class="text-primary">
-{{ $totalCommandes }}
-</h3>
-
+    <a href="{{ route('commandes.create') }}" class="btn btn-success"><i class="bi bi-plus-circle"></i> Nouvelle commande</a>
 </div>
 
+<div class="row g-3 mb-3">
+    <div class="col-6 col-lg-3">
+        @include('partials.kpi', ['label' => 'Chiffre d\'affaires', 'valeur' => number_format($totaux['chiffre_affaires'], 0, ',', ' ').' F', 'couleur' => '#198754', 'detail' => $totaux['commandes'].' commande(s)'])
+    </div>
+    <div class="col-6 col-lg-3">
+        @include('partials.kpi', ['label' => 'Encaissé', 'valeur' => number_format($totaux['paye'], 0, ',', ' ').' F', 'couleur' => '#0d6efd'])
+    </div>
+    <div class="col-6 col-lg-3">
+        @include('partials.kpi', ['label' => 'Reste à encaisser', 'valeur' => number_format($totaux['reste'], 0, ',', ' ').' F', 'couleur' => '#dc3545'])
+    </div>
+    <div class="col-6 col-lg-3">
+        @include('partials.kpi', ['label' => 'Banque', 'valeur' => number_format($totaux['banque'], 0, ',', ' ').' F', 'couleur' => '#212529', 'detail' => 'Commission restante : '.number_format($totaux['reste_commission'], 0, ',', ' ').' F'])
+    </div>
 </div>
 
+<ul class="nav nav-pills mb-3">
+    @foreach(['' => 'Toutes', 'impayee' => 'Impayées', 'partielle' => 'Partielles', 'payee' => 'Payées'] as $cle => $libelle)
+        <li class="nav-item">
+            <a class="nav-link @if((string) $statut === $cle) active @endif"
+               href="{{ route('commandes.index', $cle ? ['statut' => $cle] : []) }}">{{ $libelle }}</a>
+        </li>
+    @endforeach
+</ul>
+
+<div class="card shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Client</th>
+                    <th>Semi</th>
+                    <th>Ciment</th>
+                    <th class="text-end">Sacs</th>
+                    <th class="montant">Montant</th>
+                    <th class="montant">Payé</th>
+                    <th class="montant">Reste</th>
+                    <th class="montant">Commission<br><small class="text-muted fw-normal">prélevée / totale</small></th>
+                    <th>Statut</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @forelse($commandes as $commande)
+                    <tr>
+                        <td><a href="{{ route('commandes.show', $commande) }}" class="fw-semibold">{{ $commande->client->nom }}</a></td>
+                        <td><a href="{{ route('semis.show', $commande->semi) }}" class="text-decoration-none">{{ $commande->semi->numero }}</a></td>
+                        <td>@include('partials.ciment')</td>
+                        <td class="text-end">{{ $commande->quantite_totale }}</td>
+                        <td class="montant">@fcfa($commande->montant_total)</td>
+                        <td class="montant text-success">@fcfa($commande->total_paye)</td>
+                        <td class="montant text-danger">@fcfa($commande->reste_a_payer)</td>
+                        <td class="montant small">
+                            {{ number_format($commande->commission_prelevee, 0, ',', ' ') }} /
+                            {{ number_format($commande->commission_totale, 0, ',', ' ') }}
+                        </td>
+                        <td>@include('partials.statut')</td>
+                        <td class="text-end text-nowrap">
+                            <a href="{{ route('commandes.show', $commande) }}" class="btn btn-sm btn-outline-primary" title="Ouvrir"><i class="bi bi-eye"></i></a>
+                            @if($commande->reste_a_payer > 0)
+                                <a href="{{ route('paiements.create', $commande) }}" class="btn btn-sm btn-outline-success" title="Enregistrer un paiement"><i class="bi bi-cash-coin"></i></a>
+                            @endif
+                        </td>
+                    </tr>
+                @empty
+                    <tr>
+                        <td colspan="10" class="text-center text-muted py-4">Aucune commande à afficher.</td>
+                    </tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
 </div>
-
-
-
-<div class="col-md-3">
-
-<div class="card shadow text-center">
-
-<div class="card-body">
-
-<h6>Total ventes</h6>
-
-<h5 class="text-success">
-
-{{ number_format($totalVentes,0,',',' ') }}
-
-FCFA
-
-</h5>
-
-</div>
-
-</div>
-
-</div>
-
-
-
-<div class="col-md-3">
-
-<div class="card shadow text-center">
-
-<div class="card-body">
-
-<h6>Total encaissé</h6>
-
-<h5 class="text-info">
-
-{{ number_format($totalPaye,0,',',' ') }}
-
-FCFA
-
-</h5>
-
-</div>
-
-</div>
-
-</div>
-
-
-
-<div class="col-md-3">
-
-<div class="card shadow text-center">
-
-<div class="card-body">
-
-<h6>À récupérer</h6>
-
-<h5 class="text-danger">
-
-{{ number_format($resteGlobal,0,',',' ') }}
-
-FCFA
-
-</h5>
-
-</div>
-
-</div>
-
-</div>
-
-
-</div>
-
 
 @endsection

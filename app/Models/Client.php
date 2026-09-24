@@ -6,13 +6,14 @@ use Illuminate\Database\Eloquent\Model;
 
 class Client extends Model
 {
+    protected $fillable = [
+        'nom',
+        'telephone',
+        'quartier',
+    ];
+
     public function commandes()
     {
         return $this->hasMany(Commande::class);
     }
-    protected $fillable = [
-        'nom',
-        'telephone',
-        'quartier'
-    ];
 }

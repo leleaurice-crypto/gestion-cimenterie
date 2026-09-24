@@ -1,102 +1,36 @@
 <?php
 
-
+use App\Http\Controllers\AccueilController;
+use App\Http\Controllers\ClientController;
+use App\Http\Controllers\CommandeController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\PaiementController;
+use App\Http\Controllers\PeriodeController;
+use App\Http\Controllers\SemiController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('home');
-});
+// Choix de la période de travail (accessible sans période active)
+Route::get('/', [AccueilController::class, 'index'])->name('accueil');
+Route::post('/periodes/annee', [PeriodeController::class, 'ajouterAnnee'])->name('periodes.annee');
+Route::get('/periodes/{periode}/choisir', [PeriodeController::class, 'choisir'])->name('periodes.choisir');
+Route::get('/periodes/{periode}/{sens}', [PeriodeController::class, 'naviguer'])
+    ->whereIn('sens', ['precedente', 'suivante'])
+    ->name('periodes.naviguer');
 
-use App\Http\Controllers\ClientController;
-
-Route::get('/clients', [ClientController::class, 'index']);
-Route::get('/clients/create', [ClientController::class, 'create']);
-Route::post('/clients', [ClientController::class, 'store']);
-
-use App\Http\Controllers\SemiController;
-
-Route::get('/semis', [SemiController::class, 'index']);
-Route::get('/semis/create', [SemiController::class, 'create']);
-Route::post('/semis', [SemiController::class, 'store']);
-
-use App\Http\Controllers\CommandeController;
-
-Route::get('/commandes', [CommandeController::class, 'index']);
-Route::get('/commandes/create', [CommandeController::class, 'create']);
-Route::post('/commandes', [CommandeController::class, 'store']);
-
-use App\Http\Controllers\PaiementController;
-
-Route::get('/paiements/create/{commande}', [PaiementController::class, 'create']);
-Route::post('/paiements', [PaiementController::class, 'store']);
-Route::resource('paiements', PaiementController::class)
-    ->except(['index', 'show']);
-
-Route::get('/commandes/{commande}', [CommandeController::class, 'show']);
-
-
+// Les clients sont communs à toutes les périodes
 Route::resource('clients', ClientController::class);
 
-Route::resource('semis', SemiController::class);
-
-Route::resource('commandes', CommandeController::class);
-
-use App\Http\Controllers\AccueilController;
-
-Route::get('/', [AccueilController::class, 'index'])->name('accueil');
-Route::post('/periode', [AccueilController::class, 'choisirPeriode'])->name('periode.choisir');
-
-
-
-
-use App\Http\Controllers\DashboardController;
-
+// Tout le reste se fait dans une période précise
 Route::middleware('periode')->group(function () {
-
-    Route::get('/dashboard', [DashboardController::class, 'index'])
-        ->name('dashboard');
+    Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
     Route::resource('semis', SemiController::class);
-
     Route::resource('commandes', CommandeController::class);
 
-    Route::resource('paiements', PaiementController::class);
-
+    Route::get('/paiements', [PaiementController::class, 'index'])->name('paiements.index');
+    Route::get('/commandes/{commande}/paiements/create', [PaiementController::class, 'create'])->name('paiements.create');
+    Route::post('/commandes/{commande}/paiements', [PaiementController::class, 'store'])->name('paiements.store');
+    Route::get('/paiements/{paiement}/edit', [PaiementController::class, 'edit'])->name('paiements.edit');
+    Route::put('/paiements/{paiement}', [PaiementController::class, 'update'])->name('paiements.update');
+    Route::delete('/paiements/{paiement}', [PaiementController::class, 'destroy'])->name('paiements.destroy');
 });
-
-
-Route::middleware('periode')->group(function(){
-
-
-    Route::get('/dashboard',
-    [DashboardController::class,'index'])
-    ->name('dashboard');
-
-
-    Route::resource('semis',
-    SemiController::class);
-
-
-    Route::resource('commandes',
-    CommandeController::class);
-
-
-    Route::resource('paiements',
-    PaiementController::class);
-
-
-});
-
-use App\Http\Controllers\PeriodeController;
-
-
-// Ces routes ne doivent PAS avoir le middleware periode
-
-Route::get('/periodes',
-    [PeriodeController::class,'index']
-)->name('periodes.index');
-
-
-Route::get('/periode/{periode}/choisir',
-    [PeriodeController::class,'choisir']
-)->name('periode.choisir');

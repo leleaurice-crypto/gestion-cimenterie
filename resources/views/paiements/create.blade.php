@@ -1,63 +1,30 @@
 @extends('layouts.app')
 
+@section('titre', 'Nouveau paiement')
+
 @section('content')
 
-<h2>Nouveau Paiement</h2>
+<a href="{{ route('commandes.show', $commande) }}" class="small text-decoration-none"><i class="bi bi-arrow-left"></i> Retour à la commande</a>
+<h1 class="h3 fw-bold mb-3">Nouveau paiement</h1>
 
-<p>
-    Client :
-    <strong>{{ $commande->client->nom }}</strong>
-</p>
+@include('paiements._commande')
 
-<p>
-    Montant commande :
-    <strong>{{ number_format($commande->montant_total,0,' ',' ') }}</strong>
-</p>
+<div class="card shadow-sm">
+    <div class="card-body">
+        <form method="POST" action="{{ route('paiements.store', $commande) }}">
+            @csrf
 
-<form method="POST" action="/paiements">
+            @include('paiements._form', [
+                'resteMax' => $commande->reste_a_payer,
+                'commissionMax' => $commande->reste_commission,
+            ])
 
-    @csrf
-
-    <input type="hidden"
-           name="commande_id"
-           value="{{ $commande->id }}">
-
-    <div class="mb-3">
-        <label>Montant payé</label>
-
-        <input type="number"
-               name="montant_paye"
-               class="form-control">
+            <div class="mt-4 d-flex gap-2">
+                <button class="btn btn-success btn-lg"><i class="bi bi-check-lg"></i> Enregistrer le paiement</button>
+                <a href="{{ route('commandes.show', $commande) }}" class="btn btn-outline-secondary btn-lg">Annuler</a>
+            </div>
+        </form>
     </div>
-
-    <div class="mb-3">
-        <label>Commission prélevée</label>
-
-        <input type="number"
-               name="commission_prelevee"
-               class="form-control">
-    </div>
-
-    <div class="mb-3">
-        <label>Date paiement</label>
-
-        <input type="date"
-               name="date_paiement"
-               class="form-control">
-    </div>
-
-    <div class="mb-3">
-        <label>Observation</label>
-
-        <textarea
-            name="observation"
-            class="form-control"></textarea>
-    </div>
-
-    <button class="btn btn-success">
-        Enregistrer
-    </button>
-
-</form>
+</div>
 
 @endsection

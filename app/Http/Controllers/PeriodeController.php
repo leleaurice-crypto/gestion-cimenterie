@@ -7,28 +7,34 @@ use Illuminate\Http\Request;
 
 class PeriodeController extends Controller
 {
-
-    public function index()
+    public function choisir(Request $request, Periode $periode)
     {
-        $periodes = Periode::orderBy('annee')
-            ->orderBy('mois')
-            ->get();
+        session(['periode_id' => $periode->id]);
 
-        return view('periodes.index', compact('periodes'));
+        // Les flèches « mois précédent / suivant » gardent la même page
+        $retour = $request->query('retour');
+
+        if (in_array($retour, ['dashboard', 'semis.index', 'commandes.index', 'paiements.index'], true)) {
+            return redirect()->route($retour);
+        }
+
+        return redirect()->route('dashboard');
     }
 
-
-
-    public function choisir(Periode $periode)
+    public function naviguer(Request $request, Periode $periode, string $sens)
     {
+        $cible = $sens === 'precedente' ? $periode->precedente() : $periode->suivante();
 
-        session([
-            'periode_id' => $periode->id
-        ]);
-
-
-        return redirect('/dashboard');
-
+        return $this->choisir($request, $cible);
     }
 
+    public function ajouterAnnee()
+    {
+        $annee = ((int) Periode::max('annee') ?: (int) now()->year) + 1;
+
+        Periode::creerAnnee($annee);
+
+        return redirect()->route('accueil')
+            ->with('success', "Les 12 mois de l'année $annee ont été créés.");
+    }
 }

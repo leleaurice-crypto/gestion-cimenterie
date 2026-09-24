@@ -3,131 +3,45 @@
 namespace App\Http\Controllers;
 
 use App\Models\Commande;
-use App\Models\Semi;
 
 class DashboardController extends Controller
 {
-public function index()
-{
-    $periodeId = session('periode_id');
+    public function index()
+    {
+        $periode = $this->periode();
 
+        $commandes = Commande::pourPeriode($periode->id)
+            ->with(['client', 'semi', 'paiements'])
+            ->get();
 
-    $semis = Semi::where('periode_id', $periodeId)
-        ->get();
+        $totaux = [
+            'semis' => $periode->semis()->count(),
+            'commandes' => $commandes->count(),
+            'clients' => $commandes->pluck('client_id')->unique()->count(),
 
+            'sacs32' => $commandes->sum(fn ($c) => $c->ciment32 ? (int) $c->quantite32 : 0),
+            'sacs42' => $commandes->sum(fn ($c) => $c->ciment42 ? (int) $c->quantite42 : 0),
+            'sacs' => $commandes->sum('quantite_totale'),
 
-    $commandes = Commande::whereIn(
-        'semi_id',
-        $semis->pluck('id')
-    )
-    ->with([
-        'client',
-        'paiements'
-    ])
-    ->get();
+            'chiffre_affaires' => $commandes->sum('montant_total'),
+            'paye' => $commandes->sum('total_paye'),
+            'reste' => $commandes->sum('reste_a_payer'),
 
+            'commission' => $commandes->sum('commission_totale'),
+            'commission_prelevee' => $commandes->sum('commission_prelevee'),
+            'reste_commission' => $commandes->sum('reste_commission'),
 
+            'banque' => $commandes->sum('montant_banque'),
+        ];
 
-    $nombreSemis = $semis->count();
+        $statuts = $commandes->countBy('statut');
 
+        // Les clients qui doivent encore de l'argent, du plus gros au plus petit
+        $debiteurs = $commandes
+            ->filter(fn ($c) => $c->reste_a_payer > 0)
+            ->sortByDesc('reste_a_payer')
+            ->take(8);
 
-    $nombreCommandes = $commandes->count();
-
-
-    $nombreClients = $commandes
-        ->pluck('client_id')
-        ->unique()
-        ->count();
-
-
-
-    $quantiteCiment = $commandes->sum(function($commande){
-
-        return ($commande->quantite32 ?? 0)
-        +
-        ($commande->quantite42 ?? 0);
-
-    });
-
-
-
-    $chiffreAffaire = $commandes->sum('montant_total');
-
-
-    $montantPaye = $commandes->sum(function($commande){
-
-        return $commande->total_paye;
-
-    });
-
-
-    $resteAPayer = $commandes->sum(function($commande){
-
-        return $commande->reste_a_payer;
-
-    });
-
-
-
-    $commissionTotale = $commandes->sum('commission_totale');
-
-
-    $commissionPrelevee = $commandes->sum(function($commande){
-
-        return $commande->commission_prelevee;
-
-    });
-
-
-
-    $montantBanque = $montantPaye - $commissionPrelevee;
-
-
-
-    $payees = $commandes->filter(function($commande){
-
-        return $commande->reste_a_payer <= 0;
-
-    })->count();
-
-
-
-    $partielles = $commandes->filter(function($commande){
-
-        return $commande->total_paye > 0 
-        && $commande->reste_a_payer > 0;
-
-    })->count();
-
-
-
-    $impayees = $commandes->filter(function($commande){
-
-        return $commande->total_paye == 0;
-
-    })->count();
-
-
-
-    return view('dashboard', compact(
-
-        'nombreSemis',
-        'nombreCommandes',
-        'nombreClients',
-        'quantiteCiment',
-
-        'chiffreAffaire',
-        'montantPaye',
-        'resteAPayer',
-
-        'commissionTotale',
-        'commissionPrelevee',
-        'montantBanque',
-
-        'payees',
-        'partielles',
-        'impayees'
-
-    ));
-}
+        return view('dashboard', compact('periode', 'totaux', 'statuts', 'debiteurs'));
+    }
 }

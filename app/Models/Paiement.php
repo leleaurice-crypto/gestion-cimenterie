@@ -11,7 +11,13 @@ class Paiement extends Model
         'montant_paye',
         'commission_prelevee',
         'date_paiement',
-        'observation'
+        'observation',
+    ];
+
+    protected $casts = [
+        'montant_paye' => 'float',
+        'commission_prelevee' => 'float',
+        'date_paiement' => 'date',
     ];
 
     public function commande()
@@ -19,4 +25,8 @@ class Paiement extends Model
         return $this->belongsTo(Commande::class);
     }
 
+    public function getMontantBanqueAttribute(): float
+    {
+        return $this->montant_paye - $this->commission_prelevee;
+    }
 }

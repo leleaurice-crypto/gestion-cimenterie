@@ -2,27 +2,33 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Commande;
 use App\Models\Periode;
-use Illuminate\Http\Request;
 
 class AccueilController extends Controller
 {
     public function index()
     {
-        $periodes = Periode::orderBy('annee')
+        // L'année en cours est toujours disponible, sans seeder à lancer
+        Periode::creerAnnee((int) now()->year);
+
+        $periodes = Periode::orderByDesc('annee')
             ->orderBy('mois')
+            ->withCount('semis')
+            ->get();
+
+        // Résumé de chaque mois : nombre de commandes et chiffre d'affaires
+        $resumes = Commande::query()
+            ->join('semis', 'semis.id', '=', 'commandes.semi_id')
+            ->selectRaw('semis.periode_id, COUNT(*) as nombre, SUM(commandes.montant_total) as chiffre')
+            ->groupBy('semis.periode_id')
             ->get()
-            ->groupBy('annee');
+            ->keyBy('periode_id');
 
-        return view('accueil', compact('periodes'));
-    }
-
-    public function choisirPeriode(Request $request)
-    {
-        session([
-            'periode_id' => $request->periode_id
+        return view('accueil', [
+            'periodes' => $periodes->groupBy('annee'),
+            'resumes' => $resumes,
+            'periodeActiveId' => session('periode_id'),
         ]);
-
-        return redirect()->route('dashboard');
     }
 }

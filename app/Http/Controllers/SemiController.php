@@ -3,79 +3,77 @@
 namespace App\Http\Controllers;
 
 use App\Models\Semi;
-use App\Models\Periode;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class SemiController extends Controller
 {
-public function index()
-{
-    $periodeId = session('periode_id');
+    public function index()
+    {
+        $semis = $this->periode()->semis()
+            ->with('commandes.paiements')
+            ->orderByDesc('date_livraison')
+            ->orderByDesc('id')
+            ->get();
 
-    $semis = Semi::where('periode_id', $periodeId)
-        ->with('commandes.client')
-        ->get();
-
-    return view('semis.index', compact('semis'));
-}
-
+        return view('semis.index', compact('semis'));
+    }
 
     public function create()
     {
-        $periodes = Periode::orderBy('annee')
-            ->orderBy('mois')
-            ->get();
-
-        return view('semis.create', compact('periodes'));
+        return view('semis.create');
     }
 
     public function store(Request $request)
     {
-
-        Semi::create([
-
-            'numero' => $request->numero,
-
-            'nom' => $request->nom,
-
-            'date_livraison' => $request->date_livraison,
-
-            'periode_id' => session('periode_id')
-
+        $semi = Semi::create($this->valider($request) + [
+            'periode_id' => $this->periode()->id,
         ]);
 
-        return redirect('/semis');
+        return redirect()->route('semis.show', $semi)
+            ->with('success', "Semi {$semi->numero} enregistré. Ajoutez maintenant les commandes des clients servis.");
     }
+
+    public function show(Semi $semi)
+    {
+        $semi->load(['periode', 'commandes.client', 'commandes.paiements']);
+
+        return view('semis.show', compact('semi'));
+    }
+
     public function edit(Semi $semi)
     {
         return view('semis.edit', compact('semi'));
     }
+
     public function update(Request $request, Semi $semi)
     {
-        $semi->update([
+        $semi->update($this->valider($request, $semi));
 
-            'numero' => $request->numero,
+        return redirect()->route('semis.show', $semi)
+            ->with('success', "Semi {$semi->numero} modifié.");
+    }
 
-            'nom' => $request->nom
-
-        ]);
-
-
-        return redirect('/semis');
-    }   
     public function destroy(Semi $semi)
     {
+        if ($semi->commandes()->exists()) {
+            return back()->with('error', "Impossible de supprimer le semi {$semi->numero} : il contient des commandes. Supprimez-les d'abord.");
+        }
+
         $semi->delete();
 
-        return redirect('/semis');
+        return redirect()->route('semis.index')
+            ->with('success', 'Semi supprimé.');
     }
-    public function show(Semi $semi)
+
+    private function valider(Request $request, ?Semi $semi = null): array
     {
-        $semi->load([
-            'commandes.client'
+        return $request->validate([
+            'numero' => ['required', 'string', 'max:255', Rule::unique('semis', 'numero')->ignore($semi)],
+            'nom' => 'required|string|max:255',
+            'date_livraison' => 'nullable|date',
+        ], [
+            'numero.unique' => 'Ce numéro de semi existe déjà.',
         ]);
-
-
-        return view('semis.show', compact('semi'));
     }
 }

@@ -5,86 +5,80 @@ namespace App\Http\Controllers;
 use App\Models\Commande;
 use App\Models\Paiement;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Validator;
 
 class PaiementController extends Controller
 {
+    public function index()
+    {
+        $paiements = Paiement::whereHas('commande', fn ($q) => $q->pourPeriode($this->periode()->id))
+            ->with(['commande.client', 'commande.semi'])
+            ->orderByDesc('date_paiement')
+            ->orderByDesc('id')
+            ->get();
+
+        $totaux = [
+            'paye' => $paiements->sum('montant_paye'),
+            'commission' => $paiements->sum('commission_prelevee'),
+            'banque' => $paiements->sum('montant_banque'),
+        ];
+
+        return view('paiements.index', compact('paiements', 'totaux'));
+    }
+
     public function create(Commande $commande)
     {
-        return view('paiements.create', compact('commande'));
-    }
-    
-    public function store(Request $request)
-{
-    $commande = Commande::findOrFail($request->commande_id);
+        $commande->load(['client', 'semi', 'paiements']);
 
-    // Vérifier le reste à payer
-    if ($request->montant_paye > $commande->reste_a_payer) {
-        return back()
-            ->withInput()
-            ->with('error', 'Le montant payé dépasse le reste à payer.');
-    }
+        if ($commande->reste_a_payer <= 0) {
+            return redirect()->route('commandes.show', $commande)
+                ->with('info', 'Cette commande est déjà entièrement payée.');
+        }
 
-    // Vérifier le reste de commission
-    if ($request->commission_prelevee > $commande->reste_commission) {
-        return back()
-            ->withInput()
-            ->with('error', 'La commission dépasse le reste disponible.');
+        $paiement = new Paiement([
+            'date_paiement' => now(),
+            'montant_paye' => $commande->reste_a_payer,
+            'commission_prelevee' => $commande->reste_commission,
+        ]);
+
+        return view('paiements.create', compact('commande', 'paiement'));
     }
 
-    Paiement::create([
-        'commande_id' => $request->commande_id,
-        'montant_paye' => $request->montant_paye,
-        'commission_prelevee' => $request->commission_prelevee,
-        'date_paiement' => $request->date_paiement,
-        'observation' => $request->observation
-    ]);
+    public function store(Request $request, Commande $commande)
+    {
+        $commande->load('paiements');
 
-    return redirect('/commandes')
-        ->with('success', 'Paiement enregistré avec succès.');
-}
+        $donnees = $this->valider($request, $commande->reste_a_payer, $commande->reste_commission);
+
+        $commande->paiements()->create($donnees);
+
+        return redirect()->route('commandes.show', $commande)
+            ->with('success', 'Paiement de '.number_format($donnees['montant_paye'], 0, ',', ' ').' FCFA enregistré.');
+    }
 
     public function edit(Paiement $paiement)
     {
-        return view('paiements.edit', compact('paiement'));
+        $paiement->load('commande.client', 'commande.paiements');
+
+        return view('paiements.edit', ['paiement' => $paiement, 'commande' => $paiement->commande]);
     }
 
     public function update(Request $request, Paiement $paiement)
-{
-    $request->validate([
-        'montant_paye' => 'required|numeric|min:0',
-        'commission_prelevee' => 'required|numeric|min:0',
-    ]);
+    {
+        $commande = $paiement->commande()->with('paiements')->first();
 
-    $commande = $paiement->commande;
+        // Ce paiement est remplacé : ses montants redeviennent disponibles
+        $donnees = $this->valider(
+            $request,
+            $commande->reste_a_payer + $paiement->montant_paye,
+            $commande->reste_commission + $paiement->commission_prelevee,
+        );
 
-    $ancienMontant = $paiement->montant_paye;
-    $ancienneCommission = $paiement->commission_prelevee;
+        $paiement->update($donnees);
 
-    $resteDisponible = $commande->reste_a_payer + $ancienMontant;
-    $commissionDisponible = $commande->reste_commission + $ancienneCommission;
-
-    if ($request->montant_paye > $resteDisponible) {
-        return back()
-            ->withInput()
-            ->with('error', 'Le montant payé dépasse le reste à payer.');
+        return redirect()->route('commandes.show', $commande)
+            ->with('success', 'Paiement modifié.');
     }
-
-    if ($request->commission_prelevee > $commissionDisponible) {
-        return back()
-            ->withInput()
-            ->with('error', 'La commission dépasse le reste disponible.');
-    }
-
-    $paiement->update([
-        'montant_paye' => $request->montant_paye,
-        'commission_prelevee' => $request->commission_prelevee,
-        'date_paiement' => $request->date_paiement,
-        'observation' => $request->observation,
-    ]);
-
-    return redirect('/commandes/' . $paiement->commande_id)
-        ->with('success', 'Paiement modifié avec succès.');
-}
 
     public function destroy(Paiement $paiement)
     {
@@ -92,7 +86,41 @@ class PaiementController extends Controller
 
         $paiement->delete();
 
-        return redirect('/commandes/' . $commandeId)
-            ->with('success', 'Paiement supprimé avec succès.');
+        return redirect()->route('commandes.show', $commandeId)
+            ->with('success', 'Paiement supprimé.');
+    }
+
+    private function valider(Request $request, float $resteMax, float $commissionMax): array
+    {
+        $donnees = $request->validate([
+            'montant_paye' => 'required|numeric|gt:0',
+            'commission_prelevee' => 'nullable|numeric|min:0',
+            'date_paiement' => 'required|date',
+            'observation' => 'nullable|string|max:1000',
+        ], [], [
+            'montant_paye' => 'montant payé',
+            'commission_prelevee' => 'commission prélevée',
+            'date_paiement' => 'date du paiement',
+        ]);
+
+        $donnees['commission_prelevee'] = (float) ($donnees['commission_prelevee'] ?? 0);
+
+        validator($donnees)->after(function (Validator $validator) use ($donnees, $resteMax, $commissionMax) {
+            $format = fn ($m) => number_format($m, 0, ',', ' ').' FCFA';
+
+            if (round($donnees['montant_paye'], 2) > round($resteMax, 2)) {
+                $validator->errors()->add('montant_paye', 'Le montant dépasse le reste à payer ('.$format($resteMax).').');
+            }
+
+            if (round($donnees['commission_prelevee'], 2) > round($commissionMax, 2)) {
+                $validator->errors()->add('commission_prelevee', 'La commission dépasse le reste de commission disponible ('.$format($commissionMax).').');
+            }
+
+            if ($donnees['commission_prelevee'] > $donnees['montant_paye']) {
+                $validator->errors()->add('commission_prelevee', 'La commission prélevée ne peut pas dépasser le montant payé.');
+            }
+        })->validate();
+
+        return $donnees;
     }
 }

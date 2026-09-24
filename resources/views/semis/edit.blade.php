@@ -1,54 +1,27 @@
 @extends('layouts.app')
 
+@section('titre', 'Modifier le semi '.$semi->numero)
+
 @section('content')
 
-<div class="container">
+<div class="card shadow-sm">
+    <div class="card-header bg-white">
+        <h1 class="h5 mb-0 fw-bold"><i class="bi bi-pencil"></i> Modifier le semi {{ $semi->numero }}</h1>
+    </div>
 
-<h2>Modifier une Semi</h2>
+    <div class="card-body">
+        <form method="POST" action="{{ route('semis.update', $semi) }}">
+            @csrf
+            @method('PUT')
 
+            @include('semis._form')
 
-<form method="POST" action="/semis/{{ $semi->id }}">
-
-@csrf
-
-@method('PUT')
-
-
-<div class="mb-3">
-
-<label>Numéro Semi</label>
-
-<input 
-type="text"
-name="numero"
-class="form-control"
-value="{{ $semi->numero }}"
->
-
-</div>
-
-
-<div class="mb-3">
-
-<label>Nom Semi</label>
-
-<input 
-type="text"
-name="nom"
-class="form-control"
-value="{{ $semi->nom }}"
->
-
-</div>
-
-
-<button class="btn btn-success">
-Enregistrer
-</button>
-
-
-</form>
-
+            <div class="mt-4 d-flex gap-2">
+                <button class="btn btn-success"><i class="bi bi-check-lg"></i> Enregistrer</button>
+                <a href="{{ route('semis.show', $semi) }}" class="btn btn-outline-secondary">Annuler</a>
+            </div>
+        </form>
+    </div>
 </div>
 
 @endsection
