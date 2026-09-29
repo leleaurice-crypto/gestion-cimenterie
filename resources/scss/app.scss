@@ -1,0 +1,851 @@
+// ---------------------------------------------------------------------------
+// Thème « Gestion Cimenterie » — Bootstrap 5.3 personnalisé
+// ---------------------------------------------------------------------------
+
+// Identité : bleu acier (primaire), ocre (accent / CPJ 42.5), neutres « béton »
+$primary: #1f3a5f;
+$secondary: #64748b;
+$success: #15803d;
+$info: #0e7490;
+$warning: #b45309;
+$danger: #b91c1c;
+$light: #f1f3f6;
+$dark: #0f172a;
+
+$ciment-32: #2563eb;
+$ciment-42: #c8791a;
+$teal-app: #0f766e; // avances clients
+
+$body-bg: #f4f5f7;
+$body-color: #1e293b;
+$font-family-sans-serif: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+$font-size-base: 0.9375rem;
+$headings-font-weight: 700;
+$headings-color: #0f172a;
+$link-decoration: none;
+$link-hover-decoration: underline;
+
+$border-color: #e2e8f0;
+$border-radius: 0.5rem;
+$border-radius-sm: 0.375rem;
+$border-radius-lg: 0.75rem;
+
+$card-border-color: $border-color;
+$card-cap-bg: #fff;
+$card-box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+
+$input-border-color: #cbd5e1;
+$input-focus-border-color: $primary;
+$form-label-font-weight: 600;
+$form-label-font-size: 0.875rem;
+
+$table-cell-padding-y: 0.75rem;
+$table-cell-padding-x: 0.75rem;
+$table-th-font-weight: 600;
+
+$badge-font-weight: 600;
+$badge-padding-y: 0.4em;
+$badge-padding-x: 0.65em;
+
+$btn-font-weight: 500;
+$enable-shadows: false;
+$min-contrast-ratio: 4.5;
+
+@import 'bootstrap/scss/bootstrap';
+
+// ---------------------------------------------------------------------------
+// Variables CSS propres à l'application
+// ---------------------------------------------------------------------------
+:root {
+    --app-sidebar-width: 260px;
+    --app-topbar-height: 64px;
+    --app-sidebar-bg: linear-gradient(165deg, #2f6fd6 0%, #1f55b8 45%, #1b3f8c 100%);
+    --app-sidebar-color: #eef4ff;
+    --app-teal: #{$teal-app};
+    --app-ciment-32: #{$ciment-32};
+    --app-ciment-42: #{$ciment-42};
+}
+
+body {
+    font-feature-settings: 'cv11', 'ss01';
+    -webkit-font-smoothing: antialiased;
+}
+
+.tabular-nums,
+.table td.text-end,
+.stat-card__value {
+    font-variant-numeric: tabular-nums;
+}
+
+// Lien d'évitement (accessibilité)
+.skip-link {
+    position: absolute;
+    top: -40px;
+    left: 1rem;
+    z-index: 2000;
+    padding: 0.5rem 1rem;
+    background: $primary;
+    color: #fff;
+    border-radius: $border-radius;
+
+    &:focus {
+        top: 0.5rem;
+        color: #fff;
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Structure : sidebar + topbar + contenu
+// ---------------------------------------------------------------------------
+.app-sidebar {
+    width: var(--app-sidebar-width);
+    background: var(--app-sidebar-bg);
+    color: var(--app-sidebar-color);
+    box-shadow: 4px 0 24px rgba(30, 58, 138, 0.18);
+
+    .offcanvas-header {
+        height: var(--app-topbar-height);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+    }
+
+    .app-brand {
+        color: #fff;
+        font-weight: 700;
+        font-size: 1.05rem;
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+        text-decoration: none;
+
+        &__logo {
+            display: grid;
+            place-items: center;
+            width: 38px;
+            height: 38px;
+            border-radius: 11px;
+            background: linear-gradient(135deg, #fbbf24, $ciment-42);
+            color: #fff;
+            font-size: 1.15rem;
+            box-shadow: 0 4px 12px rgba(200, 121, 26, 0.45);
+        }
+
+        small {
+            display: block;
+            font-weight: 400;
+            font-size: 0.72rem;
+            color: rgba(255, 255, 255, 0.7);
+        }
+    }
+
+    .nav-section {
+        font-size: 0.7rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: rgba(255, 255, 255, 0.6);
+        padding: 1.25rem 1rem 0.5rem;
+    }
+
+    .nav-link {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        color: var(--app-sidebar-color);
+        padding: 0.5rem 0.75rem;
+        margin: 0.15rem 0.75rem;
+        border-radius: 10px;
+        font-weight: 500;
+        transition: background-color 0.15s, color 0.15s;
+
+        .nav-icon {
+            flex-shrink: 0;
+            width: 32px;
+            height: 32px;
+            border-radius: 9px;
+            display: grid;
+            place-items: center;
+            background: var(--nav-color, #60a5fa);
+            color: #fff;
+            font-size: 1rem;
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.2);
+        }
+
+        &:hover {
+            background: rgba(255, 255, 255, 0.12);
+            color: #fff;
+            text-decoration: none;
+        }
+
+        &.active {
+            background: #fff;
+            color: $primary;
+            font-weight: 600;
+            box-shadow: 0 4px 14px rgba(15, 23, 42, 0.18);
+        }
+    }
+
+    .sidebar-periode {
+        display: flex;
+        gap: 0.75rem;
+        align-items: center;
+        margin: 1rem 0.75rem 0.25rem;
+        padding: 0.75rem 1rem;
+        border-radius: 12px;
+        background: linear-gradient(135deg, rgba(251, 191, 36, 0.28), rgba(244, 114, 182, 0.22));
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        font-size: 0.8rem;
+
+        > .bi {
+            font-size: 1.4rem;
+            color: #fde68a;
+        }
+
+        &__label {
+            font-size: 0.68rem;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: rgba(255, 255, 255, 0.75);
+        }
+
+        strong {
+            color: #fff;
+            font-size: 0.95rem;
+        }
+    }
+
+    .sidebar-footer {
+        color: rgba(255, 255, 255, 0.55);
+    }
+}
+
+@include media-breakpoint-up(lg) {
+    .app-sidebar {
+        position: fixed;
+        inset: 0 auto 0 0;
+        z-index: 1030;
+        visibility: visible !important;
+        transform: none !important;
+        border-right: 0;
+    }
+
+    .app-main {
+        margin-left: var(--app-sidebar-width);
+    }
+}
+
+.app-topbar {
+    position: sticky;
+    top: 0;
+    z-index: 1020;
+    height: var(--app-topbar-height);
+    background: rgba(255, 255, 255, 0.92);
+    backdrop-filter: saturate(180%) blur(8px);
+    border-bottom: 1px solid $border-color;
+
+    .periode-switch {
+        max-width: 220px;
+    }
+
+    .avatar {
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        background: $primary;
+        color: #fff;
+        font-weight: 600;
+        font-size: 0.85rem;
+    }
+
+    .notif-dot {
+        position: absolute;
+        top: 2px;
+        right: 2px;
+        min-width: 18px;
+        height: 18px;
+        padding: 0 5px;
+        font-size: 0.68rem;
+        line-height: 18px;
+        border-radius: 9px;
+    }
+}
+
+.app-content {
+    padding: 1.5rem 1rem 3rem;
+
+    @include media-breakpoint-up(md) {
+        padding: 2rem 2rem 3rem;
+    }
+}
+
+// ---------------------------------------------------------------------------
+// En-tête de page
+// ---------------------------------------------------------------------------
+.page-header {
+    margin-bottom: 1.5rem;
+
+    h1 {
+        font-size: 1.5rem;
+        margin-bottom: 0.15rem;
+    }
+
+    .breadcrumb {
+        font-size: 0.8rem;
+        margin-bottom: 0.35rem;
+    }
+
+    .page-subtitle {
+        color: $secondary;
+        margin: 0;
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Cartes & statistiques
+// ---------------------------------------------------------------------------
+.card {
+    box-shadow: $card-box-shadow;
+}
+
+.card-header {
+    font-weight: 600;
+    padding: 0.9rem 1.25rem;
+}
+
+.card-title-sm {
+    font-size: 0.95rem;
+    font-weight: 600;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.stat-card {
+    height: 100%;
+
+    .card-body {
+        display: flex;
+        gap: 1rem;
+        align-items: flex-start;
+    }
+
+    &__icon {
+        flex-shrink: 0;
+        width: 44px;
+        height: 44px;
+        border-radius: 12px;
+        display: grid;
+        place-items: center;
+        font-size: 1.25rem;
+    }
+
+    &__label {
+        font-size: 0.8rem;
+        color: $secondary;
+        font-weight: 500;
+        margin-bottom: 0.2rem;
+    }
+
+    &__value {
+        font-size: 1.35rem;
+        font-weight: 700;
+        line-height: 1.2;
+        color: $headings-color;
+        word-break: break-word;
+    }
+
+    &__hint {
+        font-size: 0.78rem;
+        color: $secondary;
+        margin-top: 0.25rem;
+    }
+
+    .progress {
+        height: 6px;
+        margin-top: 0.6rem;
+    }
+}
+
+// Avances clients (couleur sarcelle)
+.text-teal {
+    color: $teal-app !important;
+}
+
+.btn-teal {
+    @include button-variant($teal-app, $teal-app, $hover-background: darken($teal-app, 6%), $hover-border: darken($teal-app, 6%));
+}
+
+.alert-teal {
+    background: rgba($teal-app, 0.08);
+    border: 1px solid rgba($teal-app, 0.25);
+    color: darken($teal-app, 8%);
+}
+
+.badge-statut.statut-avance {
+    background: rgba($teal-app, 0.12);
+    color: $teal-app;
+}
+
+@each $name, $color in (primary: $primary, success: $success, warning: $warning, danger: $danger, info: $info, secondary: $secondary, ciment32: $ciment-32, ciment42: $ciment-42, teal: $teal-app) {
+    .icon-soft-#{$name} {
+        background: rgba($color, 0.1);
+        color: $color;
+    }
+}
+
+// Barre de répartition des statuts
+.stacked-bar {
+    display: flex;
+    height: 12px;
+    border-radius: 6px;
+    overflow: hidden;
+    background: $light;
+
+    > div {
+        height: 100%;
+    }
+}
+
+.legend-dot {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    margin-right: 0.4rem;
+}
+
+// ---------------------------------------------------------------------------
+// Badges métier
+// ---------------------------------------------------------------------------
+.badge-statut {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    font-weight: 600;
+    border-radius: 999px;
+    padding: 0.35em 0.75em;
+    font-size: 0.75rem;
+
+    &.statut-payee {
+        background: rgba($success, 0.12);
+        color: darken($success, 5%);
+    }
+
+    &.statut-partielle {
+        background: rgba($warning, 0.14);
+        color: darken($warning, 8%);
+    }
+
+    &.statut-impayee {
+        background: rgba($danger, 0.1);
+        color: $danger;
+    }
+
+    &.livraison-livree {
+        background: rgba($success, 0.12);
+        color: darken($success, 5%);
+    }
+
+    &.livraison-a_venir {
+        background: rgba($info, 0.12);
+        color: darken($info, 5%);
+    }
+
+    &.livraison-sans_date {
+        background: rgba($secondary, 0.14);
+        color: darken($secondary, 10%);
+    }
+}
+
+.badge-ciment {
+    font-weight: 600;
+    border-radius: $border-radius-sm;
+    padding: 0.3em 0.55em;
+    font-size: 0.72rem;
+    color: #fff;
+
+    &.ciment-32 {
+        background: $ciment-32;
+    }
+
+    &.ciment-42 {
+        background: darken($ciment-42, 10%);
+    }
+}
+
+.text-ciment-32 {
+    color: $ciment-32 !important;
+}
+
+.text-ciment-42 {
+    color: darken($ciment-42, 8%) !important;
+}
+
+// ---------------------------------------------------------------------------
+// Tableaux
+// ---------------------------------------------------------------------------
+.table-app {
+    margin-bottom: 0;
+
+    thead th {
+        background: #f8fafc;
+        color: #475569;
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        white-space: nowrap;
+        border-bottom-width: 1px;
+    }
+
+    th[data-sort] {
+        cursor: pointer;
+        user-select: none;
+
+        &::after {
+            content: '\F127';
+            font-family: 'bootstrap-icons';
+            font-size: 0.7rem;
+            margin-left: 0.3rem;
+            opacity: 0.35;
+        }
+
+        &[aria-sort='ascending']::after {
+            content: '\F235';
+            opacity: 1;
+        }
+
+        &[aria-sort='descending']::after {
+            content: '\F229';
+            opacity: 1;
+        }
+    }
+
+    tbody tr:last-child td {
+        border-bottom: 0;
+    }
+
+    td {
+        vertical-align: middle;
+    }
+
+    .progress {
+        height: 5px;
+        min-width: 80px;
+    }
+}
+
+.table-actions {
+    display: flex;
+    gap: 0.35rem;
+    justify-content: flex-end;
+    flex-wrap: nowrap;
+}
+
+.btn-icon {
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    display: inline-grid;
+    place-items: center;
+}
+
+.table-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    align-items: center;
+    padding: 1rem 1.25rem;
+    border-bottom: 1px solid $border-color;
+
+    .search-input {
+        flex: 1 1 220px;
+        max-width: 360px;
+    }
+
+    .form-select {
+        width: auto;
+        min-width: 150px;
+    }
+}
+
+// Tableaux en « cartes » sur petit écran
+@include media-breakpoint-down(md) {
+    .table-cards {
+        thead {
+            display: none;
+        }
+
+        tbody,
+        tr,
+        td {
+            display: block;
+            width: 100%;
+        }
+
+        tr {
+            padding: 0.75rem 1rem;
+            border-bottom: 1px solid $border-color;
+        }
+
+        tbody tr:last-child {
+            border-bottom: 0;
+        }
+
+        td {
+            border: 0;
+            padding: 0.3rem 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 1rem;
+            text-align: right !important;
+
+            &::before {
+                content: attr(data-label);
+                font-size: 0.75rem;
+                font-weight: 600;
+                color: $secondary;
+                text-align: left;
+                flex-shrink: 0;
+            }
+
+            &[data-label='']::before,
+            &:not([data-label])::before {
+                display: none;
+            }
+
+            &.td-primary {
+                font-size: 1rem;
+                justify-content: flex-start;
+                text-align: left !important;
+                padding-bottom: 0.5rem;
+            }
+        }
+
+        .table-actions {
+            justify-content: flex-end;
+            width: 100%;
+            padding-top: 0.5rem;
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// États vides
+// ---------------------------------------------------------------------------
+.empty-state {
+    text-align: center;
+    padding: 3rem 1.5rem;
+
+    &__icon {
+        width: 64px;
+        height: 64px;
+        margin: 0 auto 1rem;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        font-size: 1.75rem;
+        background: $light;
+        color: $secondary;
+    }
+
+    h3 {
+        font-size: 1.05rem;
+        margin-bottom: 0.35rem;
+    }
+
+    p {
+        color: $secondary;
+        max-width: 420px;
+        margin: 0 auto 1.25rem;
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Formulaires
+// ---------------------------------------------------------------------------
+.form-section-title {
+    font-size: 0.95rem;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+}
+
+.required::after {
+    content: ' *';
+    color: $danger;
+}
+
+.ciment-option {
+    border: 2px solid $border-color;
+    border-radius: $border-radius-lg;
+    transition: border-color 0.15s, background-color 0.15s;
+
+    .ciment-fields {
+        transition: opacity 0.15s;
+    }
+
+    &:not(.is-active) .ciment-fields {
+        opacity: 0.45;
+    }
+
+    &.ciment-32.is-active {
+        border-color: $ciment-32;
+        background: rgba($ciment-32, 0.03);
+    }
+
+    &.ciment-42.is-active {
+        border-color: $ciment-42;
+        background: rgba($ciment-42, 0.04);
+    }
+
+    .form-switch .form-check-input {
+        width: 2.5em;
+        height: 1.35em;
+        cursor: pointer;
+    }
+
+    .form-check-label {
+        cursor: pointer;
+    }
+}
+
+.recap-card {
+    position: sticky;
+    top: calc(var(--app-topbar-height) + 1rem);
+
+    .recap-line {
+        display: flex;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 0.45rem 0;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .recap-total {
+        border-top: 1px dashed $border-color;
+        margin-top: 0.4rem;
+        padding-top: 0.75rem;
+        font-size: 1.15rem;
+        font-weight: 700;
+    }
+}
+
+.money-summary {
+    dt {
+        font-weight: 500;
+        color: $secondary;
+    }
+
+    dd {
+        font-weight: 600;
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Sélection de période
+// ---------------------------------------------------------------------------
+.periode-tile {
+    display: block;
+    width: 100%;
+    text-align: left;
+    background: #fff;
+    border: 1px solid $border-color;
+    border-radius: $border-radius-lg;
+    padding: 1rem 1.1rem;
+    transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s;
+
+    &:hover,
+    &:focus-visible {
+        border-color: $primary;
+        box-shadow: 0 6px 16px rgba(15, 23, 42, 0.08);
+        transform: translateY(-1px);
+    }
+
+    &.is-current {
+        border-color: $ciment-42;
+        box-shadow: inset 0 0 0 1px $ciment-42;
+    }
+
+    &.is-selected {
+        background: rgba($primary, 0.05);
+        border-color: $primary;
+    }
+
+    .periode-tile__mois {
+        font-weight: 700;
+        color: $headings-color;
+    }
+
+    .periode-tile__meta {
+        font-size: 0.78rem;
+        color: $secondary;
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Toasts, connexion, divers
+// ---------------------------------------------------------------------------
+.toast-container {
+    z-index: 1090;
+}
+
+.auth-page {
+    min-height: 100vh;
+    display: grid;
+    place-items: center;
+    padding: 1.5rem 1rem;
+    background:
+        radial-gradient(circle at 20% 20%, rgba($ciment-42, 0.12), transparent 40%),
+        radial-gradient(circle at 80% 80%, rgba($primary, 0.14), transparent 45%),
+        $body-bg;
+
+    .auth-card {
+        width: 100%;
+        max-width: 420px;
+    }
+}
+
+.chart-box {
+    position: relative;
+    height: 280px;
+}
+
+.btn .spinner-border {
+    width: 1rem;
+    height: 1rem;
+    border-width: 0.15em;
+}
+
+// Impression (reçu de commande)
+@media print {
+    .app-sidebar,
+    .app-topbar,
+    .no-print,
+    .toast-container {
+        display: none !important;
+    }
+
+    .app-main {
+        margin: 0 !important;
+    }
+
+    .app-content {
+        padding: 0 !important;
+    }
+
+    .card {
+        box-shadow: none;
+        break-inside: avoid;
+    }
+
+    body {
+        background: #fff;
+    }
+}

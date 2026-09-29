@@ -7,28 +7,62 @@ use Illuminate\Http\Request;
 
 class PeriodeController extends Controller
 {
-
+    /**
+     * Page d'accueil : choix de la période de travail.
+     */
     public function index()
     {
-        $periodes = Periode::orderBy('annee')
+        $periodes = Periode::withCount('semis')
+            ->orderByDesc('annee')
             ->orderBy('mois')
-            ->get();
+            ->get()
+            ->groupBy('annee');
 
-        return view('periodes.index', compact('periodes'));
+        $anneeSuivante = ($periodes->keys()->max() ?? now()->year - 1) + 1;
+        $periodeActive = Periode::find(session('periode_id'));
+
+        return view('periodes.index', compact('periodes', 'anneeSuivante', 'periodeActive'));
     }
 
-
-
-    public function choisir(Periode $periode)
+    public function choisir(Request $request)
     {
+        $validated = $request->validate(
+            ['periode_id' => ['required', 'integer', 'exists:periodes,id']],
+            ['periode_id.*' => 'Période invalide.']
+        );
 
-        session([
-            'periode_id' => $periode->id
-        ]);
+        $periode = Periode::findOrFail($validated['periode_id']);
 
+        session(['periode_id' => $periode->id]);
 
-        return redirect('/dashboard');
+        $destination = $request->input('redirect');
 
+        // On ne redirige que vers une URL interne à l'application.
+        if (is_string($destination) && str_starts_with($destination, url('/')) && ! str_contains($destination, '/periodes')) {
+            return redirect($destination)->with('success', "Période active : {$periode->libelle}.");
+        }
+
+        return redirect()
+            ->route('dashboard')
+            ->with('success', "Période active : {$periode->libelle}.");
     }
 
+    public function store(Request $request)
+    {
+        $validated = $request->validate(
+            ['annee' => ['required', 'integer', 'min:2000', 'max:2100']],
+            ['annee.*' => 'Indiquez une année valide (entre 2000 et 2100).']
+        );
+
+        $crees = Periode::creerAnnee((int) $validated['annee']);
+
+        return redirect()
+            ->route('accueil')
+            ->with(
+                $crees > 0 ? 'success' : 'info',
+                $crees > 0
+                    ? "{$crees} période(s) créée(s) pour {$validated['annee']}."
+                    : "Toutes les périodes de {$validated['annee']} existent déjà."
+            );
+    }
 }

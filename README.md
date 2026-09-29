@@ -54,4 +54,63 @@ L'application permet de gérer les livraisons, les clients, les commandes, les p
 
 L'application fonctionne avec une organisation mensuelle.
 
-Chaque période contient :
+Chaque période contient ses semis, et donc les commandes et paiements qui y sont rattachés.
+La période active se change à tout moment depuis la barre supérieure. Une année complète
+(12 mois) s'ajoute depuis la page **Périodes**.
+
+## Autres fonctionnalités
+
+- Connexion obligatoire (comptes créés en ligne de commande), page « Mon profil »
+- Tableau de bord : indicateurs financiers, commissions, livraisons, impayés par client,
+  commandes et paiements récents, graphique d'encaissement par semi
+- Recherche, filtres et tri des listes ; pagination des clients
+- Fiche client avec historique toutes périodes et solde dû
+- Avances de paiement : un versement est enregistré sur le client, puis prélevé automatiquement
+  (les plus anciennes d'abord) à la création de ses commandes, ou à la demande sur une commande existante.
+  Chaque prélèvement est un paiement de la commande lié à l'avance ; le supprimer rend le montant à l'avance.
+- Versement supérieur à la dette : la part nécessaire solde la commande, l'excédent devient une avance du client.
+- Chargement des semis : types de ciment transportés et sacs par type ; une commande ne peut pas dépasser
+  le stock restant du semi pour chaque type (les semis non renseignés sont signalés « À compléter »).
+- Montant banque = montant total − commissions (la commission revient au commercial).
+- Commissions masquées par défaut (écrans, export ; la commission par sac reste saisie dans la commande) : bouton cadenas de la barre supérieure,
+  confirmation du mot de passe, affichage pendant 5 minutes. Elles ne sont jamais imprimées.
+- Menu « Privés » (mot de passe exigé) : commission calculée (sacs × commission par sac), prélevée, reste et
+  pourcentage, par commande ; derniers paiements : valider la part proposée ou saisir le montant prélevé, annuler.
+- Export CSV (Excel) des commandes de la période, impression d'une commande
+- Clients et semis protégés contre la suppression tant qu'ils ont des commandes
+
+---
+
+# Installation
+
+Prérequis : PHP 8.2+, Composer, Node.js 20+, MySQL (XAMPP).
+
+```bash
+composer install
+cp .env.example .env          # puis renseigner DB_* si besoin
+php artisan key:generate
+php artisan migrate
+php artisan db:seed           # crée les 12 périodes de l'année en cours
+npm install
+npm run build                 # à relancer après toute modification de resources/js ou resources/scss
+php artisan utilisateur:creer admin@exemple.com --nom="Administrateur"
+```
+
+En développement : `npm run dev` (rechargement automatique des styles et scripts).
+
+# Architecture front-end
+
+- Bootstrap 5.3 compilé via Vite (`resources/scss/app.scss`), Bootstrap Icons, police Inter
+  (servis localement, aucune dépendance à un CDN) ; Chart.js chargé uniquement sur le tableau de bord
+- Layout : `resources/views/layouts/app.blade.php` + `layouts/partials/` (sidebar, barre supérieure,
+  notifications, modale de confirmation)
+- Composants Blade : `resources/views/components/` (`x-page-header`, `x-stat-card`, `x-money`,
+  `x-statut-badge`, `x-empty-state`, `x-delete-button`, `x-form.input`, `x-form.select`…)
+- JavaScript : `resources/js/modules/` (confirmations, formulaires, récapitulatif de commande,
+  recherche/tri des tableaux, graphiques)
+
+# Tests
+
+```bash
+php artisan test
+```

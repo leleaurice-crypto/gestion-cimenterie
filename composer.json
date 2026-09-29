@@ -1,9 +1,13 @@
 {
     "$schema": "https://getcomposer.org/schema.json",
-    "name": "laravel/laravel",
+    "name": "gestion-cimenterie/app",
     "type": "project",
-    "description": "The skeleton application for the Laravel framework.",
-    "keywords": ["laravel", "framework"],
+    "description": "Application de gestion commerciale d'une cimenterie (semis, clients, commandes, paiements, commissions).",
+    "keywords": [
+        "laravel",
+        "cimenterie",
+        "gestion"
+    ],
     "license": "MIT",
     "require": {
         "php": "^8.2",
@@ -24,7 +28,10 @@
             "App\\": "app/",
             "Database\\Factories\\": "database/factories/",
             "Database\\Seeders\\": "database/seeders/"
-        }
+        },
+        "files": [
+            "app/helpers.php"
+        ]
     },
     "autoload-dev": {
         "psr-4": {

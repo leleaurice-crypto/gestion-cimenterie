@@ -1,102 +1,75 @@
 <?php
 
-
+use App\Http\Controllers\Auth\ConnexionController;
+use App\Http\Controllers\AvanceController;
+use App\Http\Controllers\ClientController;
+use App\Http\Controllers\CommandeController;
+use App\Http\Controllers\CommissionController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\PaiementController;
+use App\Http\Controllers\PeriodeController;
+use App\Http\Controllers\ProfilController;
+use App\Http\Controllers\SemiController;
+use App\Http\Controllers\SuiviCommissionController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('home');
+// Authentification
+Route::middleware('guest')->group(function () {
+    Route::get('/connexion', [ConnexionController::class, 'create'])->name('login');
+    Route::post('/connexion', [ConnexionController::class, 'store'])->name('login.store');
 });
 
-use App\Http\Controllers\ClientController;
+Route::middleware('auth')->group(function () {
+    Route::post('/deconnexion', [ConnexionController::class, 'destroy'])->name('logout');
 
-Route::get('/clients', [ClientController::class, 'index']);
-Route::get('/clients/create', [ClientController::class, 'create']);
-Route::post('/clients', [ClientController::class, 'store']);
+    // Profil
+    Route::get('/profil', [ProfilController::class, 'edit'])->name('profil.edit');
+    Route::put('/profil', [ProfilController::class, 'update'])->name('profil.update');
+    Route::put('/profil/mot-de-passe', [ProfilController::class, 'updatePassword'])->name('profil.password');
 
-use App\Http\Controllers\SemiController;
+    // Commissions : masquées par défaut, affichage après confirmation du mot de passe
+    Route::get('/commissions/afficher', [CommissionController::class, 'create'])->name('commissions.afficher');
+    Route::post('/commissions/afficher', [CommissionController::class, 'store'])->middleware('throttle:5,1')->name('commissions.deverrouiller');
+    Route::post('/commissions/masquer', [CommissionController::class, 'destroy'])->name('commissions.masquer');
 
-Route::get('/semis', [SemiController::class, 'index']);
-Route::get('/semis/create', [SemiController::class, 'create']);
-Route::post('/semis', [SemiController::class, 'store']);
+    // Périodes (accessibles sans période active)
+    Route::get('/', [PeriodeController::class, 'index'])->name('accueil');
+    Route::post('/periodes/choisir', [PeriodeController::class, 'choisir'])->name('periodes.choisir');
+    Route::post('/periodes', [PeriodeController::class, 'store'])->name('periodes.store');
 
-use App\Http\Controllers\CommandeController;
+    // Clients : référentiel commun à toutes les périodes
+    Route::resource('clients', ClientController::class);
 
-Route::get('/commandes', [CommandeController::class, 'index']);
-Route::get('/commandes/create', [CommandeController::class, 'create']);
-Route::post('/commandes', [CommandeController::class, 'store']);
+    // Avances de paiement (rattachées au client, toutes périodes confondues)
+    Route::get('/avances', [AvanceController::class, 'index'])->name('avances.index');
+    Route::get('/clients/{client}/avances/create', [AvanceController::class, 'create'])->name('avances.create');
+    Route::post('/clients/{client}/avances', [AvanceController::class, 'store'])->name('avances.store');
+    Route::get('/avances/{avance}/edit', [AvanceController::class, 'edit'])->name('avances.edit');
+    Route::put('/avances/{avance}', [AvanceController::class, 'update'])->name('avances.update');
+    Route::delete('/avances/{avance}', [AvanceController::class, 'destroy'])->name('avances.destroy');
 
-use App\Http\Controllers\PaiementController;
+    // Écrans liés à la période active
+    Route::middleware('periode')->group(function () {
+        Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
-Route::get('/paiements/create/{commande}', [PaiementController::class, 'create']);
-Route::post('/paiements', [PaiementController::class, 'store']);
-Route::resource('paiements', PaiementController::class)
-    ->except(['index', 'show']);
+        Route::resource('semis', SemiController::class);
 
-Route::get('/commandes/{commande}', [CommandeController::class, 'show']);
+        Route::get('/commandes/export', [CommandeController::class, 'export'])->name('commandes.export');
+        Route::resource('commandes', CommandeController::class);
 
+        Route::get('/paiements', [PaiementController::class, 'index'])->name('paiements.index');
+        Route::get('/commandes/{commande}/paiements/create', [PaiementController::class, 'create'])->name('paiements.create');
+        Route::post('/commandes/{commande}/paiements', [PaiementController::class, 'store'])->name('paiements.store');
+        Route::post('/commandes/{commande}/prelever-avance', [AvanceController::class, 'appliquer'])->name('avances.appliquer');
+        Route::get('/paiements/{paiement}/edit', [PaiementController::class, 'edit'])->name('paiements.edit');
+        Route::put('/paiements/{paiement}', [PaiementController::class, 'update'])->name('paiements.update');
+        Route::delete('/paiements/{paiement}', [PaiementController::class, 'destroy'])->name('paiements.destroy');
 
-Route::resource('clients', ClientController::class);
-
-Route::resource('semis', SemiController::class);
-
-Route::resource('commandes', CommandeController::class);
-
-use App\Http\Controllers\AccueilController;
-
-Route::get('/', [AccueilController::class, 'index'])->name('accueil');
-Route::post('/periode', [AccueilController::class, 'choisirPeriode'])->name('periode.choisir');
-
-
-
-
-use App\Http\Controllers\DashboardController;
-
-Route::middleware('periode')->group(function () {
-
-    Route::get('/dashboard', [DashboardController::class, 'index'])
-        ->name('dashboard');
-
-    Route::resource('semis', SemiController::class);
-
-    Route::resource('commandes', CommandeController::class);
-
-    Route::resource('paiements', PaiementController::class);
-
+        // Suivi des commissions (confirmation du mot de passe exigée)
+        Route::middleware('commissions')->group(function () {
+            Route::get('/commissions', [SuiviCommissionController::class, 'index'])->name('commissions.index');
+            Route::put('/commissions/paiements/{paiement}', [SuiviCommissionController::class, 'valider'])->name('commissions.valider');
+            Route::delete('/commissions/paiements/{paiement}', [SuiviCommissionController::class, 'annuler'])->name('commissions.annuler');
+        });
+    });
 });
-
-
-Route::middleware('periode')->group(function(){
-
-
-    Route::get('/dashboard',
-    [DashboardController::class,'index'])
-    ->name('dashboard');
-
-
-    Route::resource('semis',
-    SemiController::class);
-
-
-    Route::resource('commandes',
-    CommandeController::class);
-
-
-    Route::resource('paiements',
-    PaiementController::class);
-
-
-});
-
-use App\Http\Controllers\PeriodeController;
-
-
-// Ces routes ne doivent PAS avoir le middleware periode
-
-Route::get('/periodes',
-    [PeriodeController::class,'index']
-)->name('periodes.index');
-
-
-Route::get('/periode/{periode}/choisir',
-    [PeriodeController::class,'choisir']
-)->name('periode.choisir');

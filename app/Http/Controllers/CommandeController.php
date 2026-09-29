@@ -2,291 +2,212 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\CommandeRequest;
 use App\Models\Client;
-use App\Models\Semi;
 use App\Models\Commande;
-use Illuminate\Http\Request;
+use App\Models\Semi;
+use App\Services\AvanceService;
+use Illuminate\Support\Facades\DB;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class CommandeController extends Controller
 {
+    public function index()
+    {
+        $commandes = $this->commandesDeLaPeriode();
 
-public function index()
-{
-    $periodeId = session('periode_id');
+        $totalCommandes = $commandes->count();
+        $totalVentes = $commandes->sum('montant_total');
+        $totalPaye = $commandes->sum(fn ($commande) => $commande->total_paye);
+        $resteGlobal = $commandes->sum(fn ($commande) => $commande->reste_a_payer);
+        $totalCommission = $commandes->sum('commission_totale');
+        $commissionPrelevee = $commandes->sum(fn ($commande) => $commande->commission_prelevee);
+        $resteCommission = $commandes->sum(fn ($commande) => $commande->reste_commission);
+        // Part à verser à la banque : montant total − commissions (qui reviennent au commercial)
+        $montantBanque = $totalVentes - $totalCommission;
 
-    $commandes = Commande::whereHas('semi', function ($query) use ($periodeId) {
+        $semis = $commandes->pluck('semi')->unique('id')->sortBy('numero');
 
-        $query->where('periode_id', $periodeId);
-
-    })
-    ->with([
-        'client',
-        'semi',
-        'paiements'
-    ])
-    ->get();
-
-
-    $totalCommandes = $commandes->count();
-
-
-    $totalVentes = $commandes->sum('montant_total');
-
-
-    $totalPaye = $commandes->sum(function($commande){
-
-        return $commande->total_paye;
-
-    });
-
-
-    $resteGlobal = $commandes->sum(function($commande){
-
-        return $commande->reste_a_payer;
-
-    });
-
-
-    $totalCommission = $commandes->sum('commission_totale');
-
-
-    $commissionPrelevee = $commandes->sum(function($commande){
-
-        return $commande->commission_prelevee;
-
-    });
-
-
-    $resteCommission = $commandes->sum(function($commande){
-
-        return $commande->reste_commission;
-
-    });
-
-
-    $montantBanque = $totalPaye - $commissionPrelevee;
-
-
-    return view('commandes.index', compact(
-        'commandes',
-        'totalCommandes',
-        'totalVentes',
-        'totalPaye',
-        'resteGlobal',
-        'totalCommission',
-        'commissionPrelevee',
-        'resteCommission',
-        'montantBanque'
-    ));
-}
-
+        return view('commandes.index', compact(
+            'commandes',
+            'semis',
+            'totalCommandes',
+            'totalVentes',
+            'totalPaye',
+            'resteGlobal',
+            'totalCommission',
+            'commissionPrelevee',
+            'resteCommission',
+            'montantBanque'
+        ));
+    }
 
     public function create()
     {
-        $clients = Client::all();
-        $periodeId = session('periode_id');
-        $semis = Semi::where('periode_id', $periodeId)->get();
-        return view('commandes.create', compact('clients', 'semis'));
+        return view('commandes.create', $this->donneesFormulaire(new Commande([
+            'semi_id' => request()->integer('semi') ?: null,
+            'client_id' => request()->integer('client') ?: null,
+        ])));
     }
 
-
-
-    public function store(Request $request)
+    public function store(CommandeRequest $request, AvanceService $avances)
     {
+        $donnees = $request->donneesCommande();
+        $preleve = 0;
 
-        // Montant ciment 32.5
-        $montant32 = 0;
+        $commande = DB::transaction(function () use ($donnees, $avances, &$preleve) {
+            $commande = Commande::create($donnees + Commande::calculerMontants($donnees));
 
-        if ($request->has('ciment32')) {
+            // Les avances disponibles du client sont prélevées automatiquement.
+            $preleve = $avances->appliquer($commande);
 
-            $montant32 = ($request->quantite32 ?? 0)
-                       * ($request->prix32 ?? 0);
+            return $commande;
+        });
 
+        $message = 'La commande a été enregistrée.';
+
+        if ($preleve > 0) {
+            $message .= ' '.format_fcfa($preleve).' ont été prélevés automatiquement sur l\'avance du client.';
         }
 
-
-
-        // Montant ciment 42.5
-        $montant42 = 0;
-
-        if ($request->has('ciment42')) {
-
-            $montant42 = ($request->quantite42 ?? 0)
-                       * ($request->prix42 ?? 0);
-
-        }
-
-
-
-        // Montant total commande
-        $montantTotal = $montant32 + $montant42;
-
-
-
-        // Quantité totale pour calcul commission
-        $quantiteTotale = ($request->quantite32 ?? 0)
-                        + ($request->quantite42 ?? 0);
-
-
-
-        // Commission totale
-        $commissionTotale = $quantiteTotale 
-                          * $request->prix_commission;
-
-
-
-        Commande::create([
-
-            'semi_id' => $request->semi_id,
-
-            'client_id' => $request->client_id,
-
-
-            'ciment32' => $request->has('ciment32'),
-
-            'quantite32' => $request->quantite32,
-
-            'prix32' => $request->prix32,
-
-
-            'ciment42' => $request->has('ciment42'),
-
-            'quantite42' => $request->quantite42,
-
-            'prix42' => $request->prix42,
-
-
-            'prix_commission' => $request->prix_commission,
-
-
-            'montant_total' => $montantTotal,
-
-            'commission_totale' => $commissionTotale
-
-        ]);
-
-
-        return redirect('/commandes');
-
+        return redirect()
+            ->route('commandes.show', $commande)
+            ->with('success', $message);
     }
-
-
-
 
     public function show(Commande $commande)
     {
+        $commande->load(['client', 'semi.periode', 'paiements' => fn ($q) => $q->with('avance')->orderBy('date_paiement')->orderBy('id')]);
+        $soldeAvances = $commande->client->soldeAvances();
 
-        $commande->load([
+        // Consultation depuis la fiche client : on bascule sur la période de la commande.
+        if ($commande->semi->periode_id !== $this->periodeCourante()->id) {
+            session(['periode_id' => $commande->semi->periode_id]);
+            session()->flash('info', 'Période de travail basculée sur '.$commande->semi->periode->libelle.'.');
+        }
 
-            'client',
-
-            'semi',
-
-            'paiements'
-
-        ]);
-
-
-        return view('commandes.show', compact('commande'));
-
+        return view('commandes.show', compact('commande', 'soldeAvances'));
     }
 
     public function edit(Commande $commande)
     {
-        $clients = Client::all();
-        $semis = Semi::all();
+        $this->verifierPeriode($commande->semi->periode_id);
 
-        return view('commandes.edit', compact(
-            'commande',
-            'clients',
-            'semis'
-        ));
+        return view('commandes.edit', $this->donneesFormulaire($commande));
     }
 
-    public function update(Request $request, Commande $commande)
+    public function update(CommandeRequest $request, Commande $commande)
     {
+        $this->verifierPeriode($commande->semi->periode_id);
 
-        $montant32 = 0;
+        $donnees = $request->donneesCommande();
 
-        if($request->has('ciment32')){
+        $commande->update($donnees + Commande::calculerMontants($donnees));
 
-            $montant32 = ($request->quantite32 ?? 0)
-                        * ($request->prix32 ?? 0);
-
-        }
-
-
-        $montant42 = 0;
-
-        if($request->has('ciment42')){
-
-            $montant42 = ($request->quantite42 ?? 0)
-                        * ($request->prix42 ?? 0);
-
-        }
-
-
-        $montantTotal = $montant32 + $montant42;
-
-
-        $quantiteTotale = ($request->quantite32 ?? 0)
-                        + ($request->quantite42 ?? 0);
-
-
-        $commissionTotale = $quantiteTotale 
-                        * $request->prix_commission;
-
-
-
-        $commande->update([
-
-
-            'semi_id' => $request->semi_id,
-
-            'client_id' => $request->client_id,
-
-
-            'ciment32' => $request->has('ciment32'),
-
-            'quantite32' => $request->quantite32,
-
-            'prix32' => $request->prix32,
-
-
-            'ciment42' => $request->has('ciment42'),
-
-            'quantite42' => $request->quantite42,
-
-            'prix42' => $request->prix42,
-
-
-            'prix_commission' => $request->prix_commission,
-
-
-            'montant_total' => $montantTotal,
-
-            'commission_totale' => $commissionTotale
-
-        ]);
-
-
-        return redirect('/commandes');
-
+        return redirect()
+            ->route('commandes.show', $commande)
+            ->with('success', 'La commande a été modifiée.');
     }
 
     public function destroy(Commande $commande)
     {
+        $this->verifierPeriode($commande->semi->periode_id);
 
-        // Suppression des paiements liés
-        $commande->paiements()->delete();
-
-
-        // Suppression de la commande
+        // Les paiements liés sont supprimés en cascade (clé étrangère).
         $commande->delete();
 
-
-        return redirect('/commandes');
-
+        return redirect()
+            ->route('commandes.index')
+            ->with('success', 'La commande et ses paiements ont été supprimés.');
     }
 
+    /**
+     * Export CSV (compatible Excel) des commandes de la période active.
+     */
+    public function export(): StreamedResponse
+    {
+        $periode = $this->periodeCourante();
+        $commandes = $this->commandesDeLaPeriode();
+        $statuts = [
+            Commande::STATUT_PAYEE => 'Payée',
+            Commande::STATUT_PARTIELLE => 'Partielle',
+            Commande::STATUT_IMPAYEE => 'Impayée',
+        ];
+
+        $fichier = 'commandes-'.$periode->annee.'-'.str_pad($periode->mois, 2, '0', STR_PAD_LEFT).'.csv';
+
+        // Les colonnes de commission ne sont exportées que si les commissions sont affichées.
+        $avecCommissions = commissions_visibles();
+
+        return response()->streamDownload(function () use ($commandes, $statuts, $avecCommissions) {
+            $sortie = fopen('php://output', 'w');
+            fwrite($sortie, "\xEF\xBB\xBF");
+
+            fputcsv($sortie, [
+                'N°', 'Date', 'Client', 'Téléphone', 'Semi',
+                'Qté 32.5', 'Prix 32.5', 'Qté 42.5', 'Prix 42.5',
+                'Montant total', 'Payé', 'Reste',
+                ...($avecCommissions ? ['Commission', 'Commission prélevée', 'Reste commission', 'Montant banque'] : []),
+                'Statut',
+            ], ';');
+
+            foreach ($commandes as $commande) {
+                fputcsv($sortie, [
+                    $commande->id,
+                    $commande->created_at?->format('d/m/Y'),
+                    $commande->client->nom,
+                    $commande->client->telephone,
+                    $commande->semi->numero,
+                    $commande->quantite32,
+                    $commande->prix32,
+                    $commande->quantite42,
+                    $commande->prix42,
+                    $commande->montant_total,
+                    $commande->total_paye,
+                    $commande->reste_a_payer,
+                    ...($avecCommissions ? [
+                        $commande->commission_totale,
+                        $commande->commission_prelevee,
+                        $commande->reste_commission,
+                        $commande->montant_banque,
+                    ] : []),
+                    $statuts[$commande->statut],
+                ], ';');
+            }
+
+            fclose($sortie);
+        }, $fichier, ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    private function commandesDeLaPeriode()
+    {
+        return Commande::dePeriode($this->periodeCourante()->id)
+            ->with(['client', 'semi', 'paiements'])
+            ->latest()
+            ->get();
+    }
+
+    private function donneesFormulaire(Commande $commande): array
+    {
+        $semis = Semi::where('periode_id', $this->periodeCourante()->id)
+            ->with('commandes')
+            ->orderBy('numero')
+            ->get();
+
+        // Stock restant par semi et par type (la commande modifiée n'est pas comptée).
+        $stocks = $semis->mapWithKeys(fn (Semi $semi) => [$semi->id => [
+            'renseigne' => $semi->chargementRenseigne(),
+            'transporte32' => $semi->ciment32,
+            'transporte42' => $semi->ciment42,
+            'restant32' => $semi->quantiteRestante('32', $commande->id),
+            'restant42' => $semi->quantiteRestante('42', $commande->id),
+        ]]);
+
+        return [
+            'commande' => $commande,
+            'clients' => Client::orderBy('nom')->with('avances.paiements')->get(),
+            'semis' => $semis,
+            'stocks' => $stocks,
+        ];
+    }
 }

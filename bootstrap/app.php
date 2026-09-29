@@ -14,7 +14,11 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->alias([
             'periode' => \App\Http\Middleware\VerifierPeriode::class,
+            'commissions' => \App\Http\Middleware\ExigerCommissionsVisibles::class,
         ]);
+
+        $middleware->redirectGuestsTo(fn () => route('login'));
+        $middleware->redirectUsersTo(fn () => route('accueil'));
 
     })
     ->withExceptions(function (Exceptions $exceptions): void {

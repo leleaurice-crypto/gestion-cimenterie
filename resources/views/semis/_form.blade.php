@@ -1,0 +1,96 @@
+{{-- Formulaire partagé création / modification de semi --}}
+@php
+    $ciment32 = (bool) old('ciment32', $semi->exists ? $semi->ciment32 : ! $errors->any());
+    $ciment42 = (bool) old('ciment42', $semi->ciment42);
+@endphp
+
+<form method="POST" action="{{ $action }}" novalidate>
+    @csrf
+    @if($semi->exists) @method('PUT') @endif
+
+    <div class="row g-4">
+        <div class="col-12 col-xl-8">
+            <x-form.errors />
+
+            {{-- 1. Identification --}}
+            <div class="card mb-4">
+                <div class="card-body">
+                    <h2 class="form-section-title"><span class="badge rounded-pill text-bg-primary">1</span> Identification</h2>
+
+                    <div class="alert alert-light border small d-flex gap-2">
+                        <i class="bi bi-calendar3" aria-hidden="true"></i>
+                        <span>Période : <strong>{{ $semi->exists ? $semi->periode->libelle : request()->attributes->get('periodeCourante')->libelle }}</strong></span>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <x-form.input name="numero" label="Numéro du semi" required :value="$semi->numero" autofocus
+                                          aide="Numéro unique (immatriculation ou référence)." />
+                        </div>
+                        <div class="col-md-6">
+                            <x-form.input name="nom" label="Nom du semi" required :value="$semi->nom" aide="Transporteur ou chauffeur." />
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <x-form.input name="date_livraison" label="Date de livraison" type="date"
+                                          :value="$semi->date_livraison?->format('Y-m-d')" aide="Laissez vide si elle n'est pas encore connue." />
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            {{-- 2. Chargement --}}
+            <div class="card mb-4">
+                <div class="card-body">
+                    <h2 class="form-section-title"><span class="badge rounded-pill text-bg-primary">2</span> Ciment transporté</h2>
+                    <p class="small text-secondary" style="margin-top:-.5rem">Les commandes passées sur ce semi ne pourront pas dépasser ces quantités.</p>
+
+                    @if($semi->exists && ! $semi->chargementRenseigne() && ! $errors->any())
+                        <div class="alert alert-warning py-2 small d-flex gap-2">
+                            <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+                            <span>Le chargement de ce semi n'a pas encore été renseigné. Indiquez les types et quantités transportés.</span>
+                        </div>
+                    @endif
+
+                    @error('ciment32')
+                        @if(! $errors->has('quantite32'))
+                            <div class="alert alert-danger py-2 small">{{ $message }}</div>
+                        @endif
+                    @enderror
+
+                    <div class="row g-3">
+                        @foreach(['32' => 'CPJ 32.5', '42' => 'CPJ 42.5'] as $type => $libelle)
+                            @php
+                                $actif = $type === '32' ? $ciment32 : $ciment42;
+                                $dejaCommande = $semi->exists ? $semi->quantiteCommandee($type) : 0;
+                            @endphp
+                            <div class="col-md-6">
+                                <div class="ciment-option ciment-{{ $type }} p-3 h-100 {{ $actif ? 'is-active' : '' }}" data-ciment-bloc="{{ $type }}">
+                                    <div class="form-check form-switch mb-3">
+                                        <input class="form-check-input" type="checkbox" role="switch" value="1"
+                                               id="ciment{{ $type }}" name="ciment{{ $type }}" @checked($actif)>
+                                        <label class="form-check-label fw-semibold text-ciment-{{ $type }}" for="ciment{{ $type }}">{{ $libelle }}</label>
+                                    </div>
+                                    <div class="ciment-fields">
+                                        <x-form.input :name="'quantite'.$type" label="Sacs chargés" type="number" min="{{ max(1, $dejaCommande) }}" step="1" inputmode="numeric"
+                                                      :value="$semi->{'quantite'.$type}" suffixe="sacs"
+                                                      :aide="$dejaCommande > 0 ? format_nombre($dejaCommande).' sac(s) déjà commandé(s) sur ce semi.' : null" />
+                                    </div>
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
+            </div>
+
+            <div class="d-flex flex-wrap gap-2">
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-check-lg me-1" aria-hidden="true"></i> {{ $semi->exists ? 'Enregistrer les modifications' : 'Enregistrer le semi' }}
+                </button>
+                <a href="{{ $semi->exists ? route('semis.show', $semi) : route('semis.index') }}" class="btn btn-light">Annuler</a>
+            </div>
+        </div>
+    </div>
+</form>

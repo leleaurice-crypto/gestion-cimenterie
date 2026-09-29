@@ -1,67 +1,12 @@
 @extends('layouts.app')
 
+@section('title', 'Modifier un paiement')
+
 @section('content')
 
-<div class="container">
+<x-page-header titre="Modifier un paiement" :sous-titre="$paiement->commande->client->nom.' · paiement du '.$paiement->date_paiement->format('d/m/Y')"
+               :fil="['Commandes' => route('commandes.index'), 'Commande n° '.$paiement->commande_id => route('commandes.show', $paiement->commande_id), 'Modifier le paiement' => null]" />
 
-<div class="card shadow">
-
-<div class="card-header bg-warning text-dark">
-
-<h4>Modifier un paiement</h4>
-
-</div>
-
-<div class="card-body">
-
-<form method="POST" action="/paiements/{{ $paiement->id }}">
-
-@csrf
-@method('PUT')
-
-<div class="mb-3">
-
-<label>Montant payé</label>
-
-<input
-type="number"
-name="montant_paye"
-class="form-control"
-value="{{ $paiement->montant_paye }}">
-
-</div>
-
-<div class="mb-3">
-
-<label>Commission prélevée</label>
-
-<input
-type="number"
-name="commission_prelevee"
-class="form-control"
-value="{{ $paiement->commission_prelevee }}">
-
-</div>
-
-<button class="btn btn-success">
-
-💾 Enregistrer
-
-</button>
-
-<a href="/commandes/{{ $paiement->commande_id }}"
-class="btn btn-secondary">
-
-Annuler
-
-</a>
-
-</form>
-
-</div>
-
-</div>
-
-</div>
+@include('paiements._form', ['commande' => $paiement->commande, 'action' => route('paiements.update', $paiement)])
 
 @endsection
