@@ -15,7 +15,13 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'periode' => \App\Http\Middleware\VerifierPeriode::class,
             'commissions' => \App\Http\Middleware\ExigerCommissionsVisibles::class,
+            'actif' => \App\Http\Middleware\VerifierCompteActif::class,
+            'admin' => \App\Http\Middleware\ExigerAdministrateur::class,
         ]);
+
+        // En ligne, l'hébergeur place un proxy HTTPS devant l'application :
+        // on lui fait confiance pour générer des liens en https://.
+        $middleware->trustProxies(at: '*');
 
         $middleware->redirectGuestsTo(fn () => route('login'));
         $middleware->redirectUsersTo(fn () => route('accueil'));

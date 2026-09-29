@@ -44,6 +44,15 @@ class ConnexionController extends Controller
         }
 
         RateLimiter::clear($cle);
+
+        if (! Auth::user()->actif) {
+            Auth::logout();
+
+            throw ValidationException::withMessages([
+                'email' => 'Ce compte a été désactivé. Contactez l\'administrateur.',
+            ]);
+        }
+
         $request->session()->regenerate();
 
         return redirect()->intended(route('accueil'));

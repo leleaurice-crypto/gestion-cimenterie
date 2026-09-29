@@ -2,12 +2,13 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\AppartientAuCommercial;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class Semi extends Model
 {
-    use HasFactory;
+    use AppartientAuCommercial, HasFactory;
 
     public const LIVRAISON_LIVREE = 'livree';
     public const LIVRAISON_A_VENIR = 'a_venir';

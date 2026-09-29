@@ -3,12 +3,13 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
+use App\Models\Concerns\AppartientAuCommercial;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class Commande extends Model
 {
-    use HasFactory;
+    use AppartientAuCommercial, HasFactory;
 
     public const STATUT_PAYEE = 'payee';
     public const STATUT_PARTIELLE = 'partielle';

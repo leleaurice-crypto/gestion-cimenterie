@@ -5,6 +5,7 @@ use App\Http\Controllers\AvanceController;
 use App\Http\Controllers\ClientController;
 use App\Http\Controllers\CommandeController;
 use App\Http\Controllers\CommissionController;
+use App\Http\Controllers\CompteController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\PaiementController;
 use App\Http\Controllers\PeriodeController;
@@ -19,8 +20,13 @@ Route::middleware('guest')->group(function () {
     Route::post('/connexion', [ConnexionController::class, 'store'])->name('login.store');
 });
 
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', 'actif'])->group(function () {
     Route::post('/deconnexion', [ConnexionController::class, 'destroy'])->name('logout');
+
+    // Comptes des commerciaux (administrateur uniquement)
+    Route::resource('comptes', CompteController::class)
+        ->only(['index', 'create', 'store', 'edit', 'update'])
+        ->middleware('admin');
 
     // Profil
     Route::get('/profil', [ProfilController::class, 'edit'])->name('profil.edit');

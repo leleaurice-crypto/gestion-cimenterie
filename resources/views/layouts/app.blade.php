@@ -6,6 +6,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@hasSection('title')@yield('title') · @endif Gestion Cimenterie</title>
     @vite(['resources/scss/app.scss', 'resources/js/app.js'])
+    @include('layouts.partials.pwa')
 </head>
 <body>
 

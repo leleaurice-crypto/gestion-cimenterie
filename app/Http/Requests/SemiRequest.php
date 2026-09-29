@@ -21,7 +21,8 @@ class SemiRequest extends FormulaireRequest
         return [
             'numero' => [
                 'required', 'string', 'max:255',
-                Rule::unique('semis', 'numero')->ignore($this->route('semi')),
+                // Numéro unique pour un même commercial.
+                Rule::unique('semis', 'numero')->where('user_id', $this->user()->id)->ignore($this->route('semi')),
             ],
             'nom' => ['required', 'string', 'max:255'],
             'date_livraison' => ['nullable', 'date'],

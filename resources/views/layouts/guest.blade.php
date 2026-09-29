@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>@hasSection('title')@yield('title') · @endif Gestion Cimenterie</title>
     @vite(['resources/scss/app.scss', 'resources/js/app.js'])
+    @include('layouts.partials.pwa')
 </head>
 <body>
 <main class="auth-page">

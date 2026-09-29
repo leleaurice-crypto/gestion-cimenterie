@@ -30,10 +30,11 @@ class CommandeRequest extends FormulaireRequest
         $periode = $this->attributes->get('periodeCourante');
 
         return [
-            'client_id' => ['required', 'integer', 'exists:clients,id'],
+            // Seuls les clients et semis du commercial connecté sont acceptés.
+            'client_id' => ['required', 'integer', Rule::exists('clients', 'id')->where('user_id', $this->user()->id)],
             'semi_id' => [
                 'required', 'integer',
-                Rule::exists('semis', 'id')->where('periode_id', $periode?->id),
+                Rule::exists('semis', 'id')->where('periode_id', $periode?->id)->where('user_id', $this->user()->id),
             ],
             'ciment32' => ['boolean'],
             'quantite32' => ['nullable', 'required_if:ciment32,true', 'integer', 'min:1'],

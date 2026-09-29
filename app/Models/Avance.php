@@ -2,12 +2,13 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\AppartientAuCommercial;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class Avance extends Model
 {
-    use HasFactory;
+    use AppartientAuCommercial, HasFactory;
 
     protected $fillable = [
         'client_id',

@@ -12,6 +12,11 @@
         ['route' => 'avances.index', 'actif' => 'avances.*', 'icone' => 'bi-piggy-bank', 'libelle' => 'Avances clients', 'couleur' => '#2dd4bf'],
         ['route' => 'accueil', 'actif' => 'accueil', 'icone' => 'bi-calendar3', 'libelle' => 'Périodes', 'couleur' => '#f472b6'],
     ];
+
+    // Administrateur : gestion des comptes des commerciaux
+    if (auth()->user()?->is_admin) {
+        $liensReferentiel[] = ['route' => 'comptes.index', 'actif' => 'comptes.*', 'icone' => 'bi-person-badge', 'libelle' => 'Comptes', 'couleur' => '#94a3b8'];
+    }
 @endphp
 
 <aside class="app-sidebar offcanvas-lg offcanvas-start" tabindex="-1" id="sidebar" aria-label="Navigation principale">

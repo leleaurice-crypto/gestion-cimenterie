@@ -22,6 +22,16 @@ class User extends Authenticatable
         'name',
         'email',
         'password',
+        'is_admin',
+        'actif',
+    ];
+
+    /**
+     * Nouveau compte : commercial actif, sans droits d'administration.
+     */
+    protected $attributes = [
+        'is_admin' => false,
+        'actif' => true,
     ];
 
     /**
@@ -44,6 +54,8 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'is_admin' => 'boolean',
+            'actif' => 'boolean',
         ];
     }
 }

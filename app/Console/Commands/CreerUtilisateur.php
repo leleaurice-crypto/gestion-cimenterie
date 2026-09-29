@@ -11,7 +11,8 @@ class CreerUtilisateur extends Command
     protected $signature = 'utilisateur:creer
                             {email : Adresse e-mail de connexion}
                             {--nom= : Nom affiché}
-                            {--password= : Mot de passe (demandé si absent)}';
+                            {--password= : Mot de passe (demandé si absent)}
+                            {--admin : Administrateur (gère les comptes des commerciaux)}';
 
     protected $description = 'Crée un compte utilisateur pour accéder à l\'application';
 
@@ -38,7 +39,7 @@ class CreerUtilisateur extends Command
             return self::FAILURE;
         }
 
-        User::create(['name' => $nom, 'email' => $email, 'password' => $password]);
+        User::create(['name' => $nom, 'email' => $email, 'password' => $password, 'is_admin' => (bool) $this->option('admin')]);
 
         $this->info("Utilisateur {$email} créé.");
 

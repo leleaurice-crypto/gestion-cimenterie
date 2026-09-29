@@ -60,7 +60,9 @@ La période active se change à tout moment depuis la barre supérieure. Une ann
 
 ## Autres fonctionnalités
 
-- Connexion obligatoire (comptes créés en ligne de commande), page « Mon profil »
+- Plusieurs commerciaux : chacun ne voit que ses propres clients, semis, commandes, paiements, avances
+  et commissions (les périodes sont communes). L'administrateur crée, modifie et désactive les comptes
+  (menu « Comptes ») ; page « Mon profil » pour changer son mot de passe.
 - Tableau de bord : indicateurs financiers, commissions, livraisons, impayés par client,
   commandes et paiements récents, graphique d'encaissement par semi
 - Recherche, filtres et tri des listes ; pagination des clients
@@ -97,6 +99,8 @@ php artisan utilisateur:creer admin@exemple.com --nom="Administrateur"
 ```
 
 En développement : `npm run dev` (rechargement automatique des styles et scripts).
+
+Mise en ligne gratuite et installation sur téléphone (application installable, APK) : voir [docs/DEPLOIEMENT.md](docs/DEPLOIEMENT.md).
 
 # Architecture front-end
 
