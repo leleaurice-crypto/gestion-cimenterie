@@ -16,7 +16,6 @@ class PaiementFactory extends Factory
         return [
             'commande_id' => Commande::factory(),
             'montant_paye' => 100000,
-            'commission_prelevee' => 0,
             'date_paiement' => now()->toDateString(),
             'observation' => null,
         ];

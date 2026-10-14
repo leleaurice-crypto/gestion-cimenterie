@@ -93,6 +93,13 @@ class ClientController extends Controller
             );
         }
 
+        if ($client->semis()->exists()) {
+            return back()->with(
+                'error',
+                "Impossible de supprimer « {$client->nom} » : des bordereaux (semis) sont à son nom."
+            );
+        }
+
         if ($client->avances()->exists()) {
             return back()->with(
                 'error',

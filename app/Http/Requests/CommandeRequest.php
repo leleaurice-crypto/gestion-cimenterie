@@ -9,6 +9,8 @@ use Illuminate\Validation\Validator;
 
 class CommandeRequest extends FormulaireRequest
 {
+    use ValideDepotBancaire;
+
     protected function prepareForValidation(): void
     {
         $this->merge([
@@ -29,7 +31,13 @@ class CommandeRequest extends FormulaireRequest
     {
         $periode = $this->attributes->get('periodeCourante');
 
-        return [
+        // Paiement facultatif saisi avec une nouvelle commande (et son éventuel dépôt à la banque).
+        $paiement = $this->route('commande') instanceof Commande ? [] : [
+            'paiement_montant' => ['nullable', 'numeric', 'gt:0'],
+            'paiement_date' => ['nullable', 'required_with:paiement_montant,numero_bv', 'date'],
+        ] + $this->reglesDepot();
+
+        return $paiement + [
             // Seuls les clients et semis du commercial connecté sont acceptés.
             'client_id' => ['required', 'integer', Rule::exists('clients', 'id')->where('user_id', $this->user()->id)],
             'semi_id' => [
@@ -38,10 +46,8 @@ class CommandeRequest extends FormulaireRequest
             ],
             'ciment32' => ['boolean'],
             'quantite32' => ['nullable', 'required_if:ciment32,true', 'integer', 'min:1'],
-            'prix32' => ['nullable', 'required_if:ciment32,true', 'numeric', 'min:0'],
             'ciment42' => ['boolean'],
             'quantite42' => ['nullable', 'required_if:ciment42,true', 'integer', 'min:1'],
-            'prix42' => ['nullable', 'required_if:ciment42,true', 'numeric', 'min:0'],
             'prix_commission' => ['required', 'numeric', 'min:0'],
         ];
     }
@@ -60,7 +66,8 @@ class CommandeRequest extends FormulaireRequest
     }
 
     /**
-     * La quantité commandée par type ne doit pas dépasser ce qui reste sur le semi.
+     * Le bordereau doit avoir un prix cimenterie pour chaque type commandé, et la quantité
+     * commandée par type ne doit pas dépasser ce qui reste sur le semi.
      */
     private function verifierChargementDuSemi(Validator $validator): void
     {
@@ -70,7 +77,7 @@ class CommandeRequest extends FormulaireRequest
 
         $semi = Semi::with('commandes')->find($this->input('semi_id'));
 
-        if (! $semi || ! $semi->chargementRenseigne()) {
+        if (! $semi) {
             return;
         }
 
@@ -79,6 +86,20 @@ class CommandeRequest extends FormulaireRequest
 
         foreach (['32' => 'CPJ 32.5', '42' => 'CPJ 42.5'] as $type => $libelle) {
             if (! $this->boolean('ciment'.$type) || $validator->errors()->has('quantite'.$type)) {
+                continue;
+            }
+
+            // Le prix de vente se calcule à partir du prix cimenterie du bordereau.
+            if ($semi->{'prix'.$type} === null) {
+                $validator->errors()->add(
+                    'quantite'.$type,
+                    "Le prix cimenterie du {$libelle} n'est pas renseigné sur le bordereau {$semi->numero} : complétez le bordereau."
+                );
+
+                continue;
+            }
+
+            if (! $semi->chargementRenseigne()) {
                 continue;
             }
 
@@ -101,7 +122,8 @@ class CommandeRequest extends FormulaireRequest
 
     public function messages(): array
     {
-        return parent::messages() + [
+        return parent::messages() + $this->messagesDepot() + [
+            'paiement_date.required_with' => 'Indiquez la date du paiement.',
             'semi_id.exists' => 'Le semi choisi n\'appartient pas à la période active.',
             'quantite32.min' => 'La quantité doit être d\'au moins 1 sac.',
             'quantite42.min' => 'La quantité doit être d\'au moins 1 sac.',
@@ -114,32 +136,43 @@ class CommandeRequest extends FormulaireRequest
             'client_id' => 'client',
             'semi_id' => 'semi',
             'quantite32' => 'quantité CPJ 32.5',
-            'prix32' => 'prix CPJ 32.5',
             'quantite42' => 'quantité CPJ 42.5',
-            'prix42' => 'prix CPJ 42.5',
             'prix_commission' => 'commission par sac',
-        ];
+            'paiement_montant' => 'montant reçu',
+            'paiement_date' => 'date du paiement',
+        ] + $this->attributsDepot();
     }
 
     /**
-     * Données prêtes à enregistrer : les champs d'un type non coché sont vidés.
+     * Données prêtes à enregistrer : prix de vente calculés (prix cimenterie + commission),
+     * champs d'un type non coché vidés.
      */
     public function donneesCommande(): array
     {
         $donnees = $this->safe()->only([
             'client_id', 'semi_id',
-            'ciment32', 'quantite32', 'prix32',
-            'ciment42', 'quantite42', 'prix42',
+            'ciment32', 'quantite32',
+            'ciment42', 'quantite42',
             'prix_commission',
         ]);
 
         foreach (['32', '42'] as $type) {
             if (! $donnees['ciment'.$type]) {
                 $donnees['quantite'.$type] = null;
-                $donnees['prix'.$type] = null;
             }
         }
 
-        return $donnees;
+        return $donnees + Commande::prixDeVente(Semi::findOrFail($donnees['semi_id']), $donnees);
+    }
+
+    /**
+     * Paiement saisi avec la commande, s'il y en a un.
+     */
+    public function paiementInitial(): array
+    {
+        return [
+            'montant_paye' => $this->validated('paiement_montant'),
+            'date_paiement' => $this->validated('paiement_date'),
+        ];
     }
 }

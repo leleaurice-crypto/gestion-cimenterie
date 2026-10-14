@@ -5,10 +5,11 @@ namespace App\Http\Controllers;
 use App\Models\Commande;
 use App\Models\Paiement;
 use App\Models\Semi;
+use App\Services\CompteCimenterie;
 
 class DashboardController extends Controller
 {
-    public function index()
+    public function index(CompteCimenterie $compte)
     {
         $periode = $this->periodeCourante();
 
@@ -33,10 +34,13 @@ class DashboardController extends Controller
         $montantPaye = $commandes->sum(fn ($c) => $c->total_paye);
         $resteAPayer = $commandes->sum(fn ($c) => $c->reste_a_payer);
         $commissionTotale = $commandes->sum('commission_totale');
-        $commissionPrelevee = $commandes->sum(fn ($c) => $c->commission_prelevee);
+        $commissionEncaissee = $commandes->sum(fn ($c) => $c->commission_encaissee);
         $resteCommission = $commandes->sum(fn ($c) => $c->reste_commission);
-        // Part à verser à la banque : montant total − commissions (qui reviennent au commercial)
-        $montantBanque = $chiffreAffaire - $commissionTotale;
+
+        // Compte cimenterie des bordereaux du mois
+        $situations = $semis->map(fn ($semi) => $compte->pour($semi));
+        $duCimenterie = $situations->sum('du');
+        $resteCimenterie = $situations->sum('reste');
 
         // Statuts de paiement
         $parStatut = $commandes->countBy(fn ($c) => $c->statut);
@@ -55,8 +59,6 @@ class DashboardController extends Controller
         $commandesRecentes = $commandes->sortByDesc('created_at')->take(5);
 
         $paiementsRecents = Paiement::whereIn('commande_id', $commandes->pluck('id'))
-            // Commissions masquées : un prélèvement de commission sans versement n'est pas listé.
-            ->when(! commissions_visibles(), fn ($q) => $q->where('montant_paye', '>', 0))
             ->with('commande.client')
             ->orderByDesc('date_paiement')
             ->orderByDesc('id')
@@ -102,9 +104,10 @@ class DashboardController extends Controller
             'montantPaye',
             'resteAPayer',
             'commissionTotale',
-            'commissionPrelevee',
+            'commissionEncaissee',
             'resteCommission',
-            'montantBanque',
+            'duCimenterie',
+            'resteCimenterie',
             'payees',
             'partielles',
             'impayees',

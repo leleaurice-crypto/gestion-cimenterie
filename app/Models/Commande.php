@@ -88,6 +88,21 @@ class Commande extends Model
         ];
     }
 
+    /**
+     * Prix de vente d'un sac par type coché : prix cimenterie du bordereau + commission par sac.
+     *
+     * @return array{prix32: ?float, prix42: ?float}
+     */
+    public static function prixDeVente(Semi $semi, array $donnees): array
+    {
+        $commission = (float) ($donnees['prix_commission'] ?? 0);
+
+        return [
+            'prix32' => ! empty($donnees['ciment32']) ? (float) $semi->prix32 + $commission : null,
+            'prix42' => ! empty($donnees['ciment42']) ? (float) $semi->prix42 + $commission : null,
+        ];
+    }
+
     public function getQuantiteTotaleAttribute()
     {
         return ($this->quantite32 ?? 0) + ($this->quantite42 ?? 0);
@@ -103,22 +118,30 @@ class Commande extends Model
         return $this->montant_total - $this->total_paye;
     }
 
-    public function getCommissionPreleveeAttribute()
+    /**
+     * Part de la cimenterie : sacs × prix cimenterie (montant total moins la commission).
+     */
+    public function getPartCimenterieAttribute()
     {
-        return $this->paiements->sum('commission_prelevee');
+        return $this->montant_total - $this->commission_totale;
+    }
+
+    /**
+     * Ce que le client a payé couvre d'abord la part cimenterie, puis la commission.
+     */
+    public function getPartCimenterieEncaisseeAttribute()
+    {
+        return max(0, min($this->total_paye, $this->part_cimenterie));
+    }
+
+    public function getCommissionEncaisseeAttribute()
+    {
+        return max(0, min($this->commission_totale, $this->total_paye - $this->part_cimenterie));
     }
 
     public function getResteCommissionAttribute()
     {
-        return $this->commission_totale - $this->commission_prelevee;
-    }
-
-    /**
-     * Part à verser à la banque : montant total moins la commission (qui revient au commercial).
-     */
-    public function getMontantBanqueAttribute()
-    {
-        return $this->montant_total - $this->commission_totale;
+        return $this->commission_totale - $this->commission_encaissee;
     }
 
     public function getStatutAttribute(): string

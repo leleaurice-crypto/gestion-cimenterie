@@ -14,7 +14,6 @@ class Paiement extends Model
         'commande_id',
         'avance_id',
         'montant_paye',
-        'commission_prelevee',
         'date_paiement',
         'observation'
     ];
@@ -29,6 +28,14 @@ class Paiement extends Model
     public function commande()
     {
         return $this->belongsTo(Commande::class);
+    }
+
+    /**
+     * Dépôt à la banque (BV) saisi avec ce paiement, le cas échéant.
+     */
+    public function versement()
+    {
+        return $this->hasOne(Versement::class);
     }
 
     public function avance()

@@ -10,8 +10,10 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\PaiementController;
 use App\Http\Controllers\PeriodeController;
 use App\Http\Controllers\ProfilController;
+use App\Http\Controllers\RapportController;
 use App\Http\Controllers\SemiController;
 use App\Http\Controllers\SuiviCommissionController;
+use App\Http\Controllers\VersementController;
 use Illuminate\Support\Facades\Route;
 
 // Authentification
@@ -60,6 +62,16 @@ Route::middleware(['auth', 'actif'])->group(function () {
 
         Route::resource('semis', SemiController::class);
 
+        // Versements à la cimenterie (BV) sur un bordereau
+        Route::post('/semis/{semi}/versements', [VersementController::class, 'store'])->name('versements.store');
+        Route::get('/versements/{versement}/edit', [VersementController::class, 'edit'])->name('versements.edit');
+        Route::put('/versements/{versement}', [VersementController::class, 'update'])->name('versements.update');
+        Route::delete('/versements/{versement}', [VersementController::class, 'destroy'])->name('versements.destroy');
+
+        // Rapport mensuel des ventes pour la cimenterie (une ligne par bordereau)
+        Route::get('/rapport', [RapportController::class, 'index'])->name('rapport.index');
+        Route::get('/rapport/excel', [RapportController::class, 'excel'])->name('rapport.excel');
+
         Route::get('/commandes/export', [CommandeController::class, 'export'])->name('commandes.export');
         Route::resource('commandes', CommandeController::class);
 
@@ -74,8 +86,6 @@ Route::middleware(['auth', 'actif'])->group(function () {
         // Suivi des commissions (confirmation du mot de passe exigée)
         Route::middleware('commissions')->group(function () {
             Route::get('/commissions', [SuiviCommissionController::class, 'index'])->name('commissions.index');
-            Route::put('/commissions/paiements/{paiement}', [SuiviCommissionController::class, 'valider'])->name('commissions.valider');
-            Route::delete('/commissions/paiements/{paiement}', [SuiviCommissionController::class, 'annuler'])->name('commissions.annuler');
         });
     });
 });

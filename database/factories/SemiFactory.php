@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Models\Client;
 use App\Models\Periode;
 use App\Models\Semi;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -15,9 +16,12 @@ class SemiFactory extends Factory
     {
         return [
             'periode_id' => Periode::factory(),
+            'client_id' => Client::factory(),
             'numero' => fake()->unique()->bothify('SEMI-###??'),
-            'nom' => fake()->lastName(),
             'date_livraison' => null,
+            'destination' => 'BAFOUSSAM',
+            'prix32' => 3750,
+            'prix42' => 4550,
         ];
     }
 }

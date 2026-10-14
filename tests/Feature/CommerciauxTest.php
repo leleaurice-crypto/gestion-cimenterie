@@ -78,7 +78,7 @@ class CommerciauxTest extends TestCase
 
         $this->post('/clients', ['nom' => 'Client Bruno', 'telephone' => '600', 'quartier' => 'Tamdja']);
         // Même numéro de semi qu'Alice : autorisé, car propre à chaque commercial.
-        $this->post('/semis', ['numero' => 'LT-001', 'nom' => 'Camion', 'ciment32' => '1', 'quantite32' => 100])
+        $this->post('/semis', ['numero' => 'LT-001', 'client_id' => Client::where('nom', 'Client Bruno')->value('id'), 'prix32' => 3750, 'ciment32' => '1', 'quantite32' => 100])
             ->assertSessionHasNoErrors();
 
         $this->assertSame($this->bruno->id, Client::withoutGlobalScopes()->where('nom', 'Client Bruno')->value('user_id'));

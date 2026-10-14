@@ -32,7 +32,7 @@
     @commissions
     <div class="col-6 col-xl-3 no-print">
         <x-stat-card libelle="Commissions" :valeur="format_fcfa($totalCommission)" icone="bi-percent" couleur="warning"
-                     :aide="'Prélevée : '.format_fcfa($commissionPrelevee).' · Reste : '.format_fcfa($resteCommission).' · Banque : '.format_fcfa($montantBanque)" />
+                     :aide="'Encaissée : '.format_fcfa($commissionEncaissee).' · Reste : '.format_fcfa($resteCommission).' · Cimenterie : '.format_fcfa($partCimenterie)" />
     </div>
     @endcommissions
 </div>
@@ -95,7 +95,7 @@
                 <tbody>
                     @foreach($commandes as $commande)
                         <tr data-row
-                            data-search="{{ $commande->client->nom }} {{ $commande->client->telephone }} {{ $commande->client->quartier }} {{ $commande->semi->numero }} {{ $commande->semi->nom }}"
+                            data-search="{{ $commande->client->nom }} {{ $commande->client->telephone }} {{ $commande->client->quartier }} {{ $commande->semi->numero }} {{ $commande->semi->client?->nom }}"
                             data-statut="{{ $commande->statut }}"
                             data-semi="{{ $commande->semi_id }}"
                             data-ciment="{{ trim(($commande->ciment32 ? '32 ' : '').($commande->ciment42 ? '42' : '')) }}">

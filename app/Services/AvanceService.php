@@ -48,7 +48,6 @@ class AvanceService
                 $commande->paiements()->create([
                     'avance_id' => $avance->id,
                     'montant_paye' => $montant,
-                    'commission_prelevee' => 0,
                     'date_paiement' => $avance->date_avance,
                     'observation' => 'Prélevé sur l\'avance du '.$avance->date_avance->format('d/m/Y'),
                 ]);

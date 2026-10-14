@@ -9,10 +9,11 @@ const nombre = (champ) => {
 };
 
 /**
- * Formulaire de commande : récapitulatif en direct, stock restant du semi, avance du client.
+ * Formulaire de commande : prix de vente, récapitulatif en direct, stock restant du semi, avance du client.
  *
- * Le récapitulatif n'est qu'un aperçu : le montant enregistré est toujours
- * recalculé par le serveur (Commande::calculerMontants), avec la même formule.
+ * Prix de vente d'un sac = prix cimenterie du bordereau + commission par sac.
+ * Le récapitulatif n'est qu'un aperçu : les prix et le montant enregistrés sont toujours
+ * recalculés par le serveur (Commande::prixDeVente et Commande::calculerMontants), avec les mêmes formules.
  * L'activation des champs par type de ciment est gérée par ciment-toggle.js.
  */
 export function initCommandeForm() {
@@ -20,18 +21,36 @@ export function initCommandeForm() {
     if (!form) return;
 
     const types = ['32', '42'];
+    const selectSemi = form.querySelector('#semi_id');
+    const stocks = JSON.parse(form.dataset.stocks || '{}');
     // Les lignes commission et banque sont absentes quand les commissions sont masquées.
     const sortie = (cle) => form.querySelector(`[data-recap="${cle}"]`) ?? {};
 
     const recalculer = () => {
         let montantTotal = 0;
         let sacs = 0;
+        const commissionParSac = nombre(form.querySelector('#prix_commission'));
+        const stock = stocks[selectSemi?.value];
 
         types.forEach((type) => {
             const actif = form.querySelector(`#ciment${type}`).checked;
+            const prixCimenterie = stock ? stock[`prix${type}`] : null;
             const quantite = actif ? nombre(form.querySelector(`#quantite${type}`)) : 0;
-            const prix = actif ? nombre(form.querySelector(`#prix${type}`)) : 0;
+            const prix = actif && prixCimenterie !== null && prixCimenterie !== undefined ? prixCimenterie + commissionParSac : 0;
             const montant = quantite * prix;
+
+            const affichagePrix = form.querySelector(`[data-prix="${type}"]`);
+            if (!stock) {
+                affichagePrix.textContent = 'Choisissez un semi pour voir le prix.';
+                affichagePrix.className = 'small text-secondary';
+            } else if (prixCimenterie === null || prixCimenterie === undefined) {
+                affichagePrix.textContent = 'Prix cimenterie non renseigné sur ce bordereau.';
+                affichagePrix.className = 'small text-danger';
+            } else {
+                affichagePrix.innerHTML = `Prix cimenterie <strong>${formatFcfa(prixCimenterie)}</strong> + commission = `
+                    + `prix de vente <strong class="text-body">${formatFcfa(prixCimenterie + commissionParSac)}</strong> / sac`;
+                affichagePrix.className = 'small text-secondary';
+            }
 
             montantTotal += montant;
             sacs += quantite;
@@ -42,12 +61,16 @@ export function initCommandeForm() {
                 : 'Non sélectionné';
         });
 
-        const commission = sacs * nombre(form.querySelector('#prix_commission'));
+        const commission = sacs * commissionParSac;
 
         sortie('sacs').textContent = formatSacs(sacs);
         sortie('total').textContent = formatFcfa(montantTotal);
         sortie('commission').textContent = formatFcfa(commission);
         sortie('banque').textContent = formatFcfa(montantTotal - commission);
+
+        // Dépôt à la banque : la part cimenterie de la commande sert de référence.
+        const depot = form.querySelector('[data-depot]');
+        if (depot) depot.dataset.partCimenterie = String(Math.max(0, montantTotal - commission));
     };
 
     form.addEventListener('input', recalculer);
@@ -55,9 +78,6 @@ export function initCommandeForm() {
     recalculer();
 
     // Stock restant sur le semi choisi : indication et plafond des quantités.
-    const selectSemi = form.querySelector('#semi_id');
-    const stocks = JSON.parse(form.dataset.stocks || '{}');
-
     const afficherStock = () => {
         const stock = stocks[selectSemi?.value];
 

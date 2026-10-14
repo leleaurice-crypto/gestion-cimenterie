@@ -21,6 +21,14 @@ class Client extends Model
         return $this->hasMany(Commande::class);
     }
 
+    /**
+     * Bordereaux (semis) établis au nom du client par la cimenterie.
+     */
+    public function semis()
+    {
+        return $this->hasMany(Semi::class);
+    }
+
     public function paiements()
     {
         return $this->hasManyThrough(Paiement::class, Commande::class);

@@ -36,14 +36,13 @@ class ChargementSemiTest extends TestCase
             'semi_id' => ($semi ?? $this->semi)->id,
             'ciment32' => '1',
             'quantite32' => 400,
-            'prix32' => 3800,
             'prix_commission' => 50,
         ], $surcharge));
     }
 
     public function test_enregistrement_du_chargement(): void
     {
-        $this->post('/semis', ['numero' => 'LT-9', 'nom' => 'X', 'ciment32' => '1', 'quantite32' => 600, 'quantite42' => 99])
+        $this->post('/semis', ['numero' => 'LT-9', 'client_id' => $this->client->id, 'prix32' => 3750, 'prix42' => 4550, 'ciment32' => '1', 'quantite32' => 600, 'quantite42' => 99])
             ->assertSessionHasNoErrors();
 
         $semi = Semi::where('numero', 'LT-9')->sole();
@@ -55,8 +54,8 @@ class ChargementSemiTest extends TestCase
 
     public function test_type_et_quantite_obligatoires(): void
     {
-        $this->post('/semis', ['numero' => 'LT-9', 'nom' => 'X'])->assertSessionHasErrors('ciment32');
-        $this->post('/semis', ['numero' => 'LT-9', 'nom' => 'X', 'ciment32' => '1'])->assertSessionHasErrors('quantite32');
+        $this->post('/semis', ['numero' => 'LT-9', 'client_id' => $this->client->id, 'prix32' => 3750, 'prix42' => 4550])->assertSessionHasErrors('ciment32');
+        $this->post('/semis', ['numero' => 'LT-9', 'client_id' => $this->client->id, 'prix32' => 3750, 'prix42' => 4550, 'ciment32' => '1'])->assertSessionHasErrors('quantite32');
     }
 
     public function test_commande_dans_la_limite_du_stock(): void
@@ -100,8 +99,7 @@ class ChargementSemiTest extends TestCase
             'semi_id' => $this->semi->id,
             'ciment32' => '1',
             'quantite32' => 600,
-            'prix32' => 3750,
-            'prix_commission' => 50,
+            'prix_commission' => 0, // prix de vente = prix cimenterie 3 750
         ])->assertSessionHasNoErrors();
 
         $this->assertEquals(2250000, $commande->fresh()->montant_total);
@@ -112,14 +110,14 @@ class ChargementSemiTest extends TestCase
         $this->commander()->assertSessionHasNoErrors();
 
         $this->put("/semis/{$this->semi->id}", [
-            'numero' => $this->semi->numero, 'nom' => 'X',
+            'numero' => $this->semi->numero, 'client_id' => $this->client->id, 'prix32' => 3750, 'prix42' => 4550,
             'ciment32' => '1', 'quantite32' => 399,
             'ciment42' => '1', 'quantite42' => 200,
         ])->assertSessionHasErrors('quantite32');
 
         // Décocher un type déjà commandé est aussi refusé
         $this->put("/semis/{$this->semi->id}", [
-            'numero' => $this->semi->numero, 'nom' => 'X',
+            'numero' => $this->semi->numero, 'client_id' => $this->client->id, 'prix32' => 3750, 'prix42' => 4550,
             'ciment42' => '1', 'quantite42' => 200,
         ])->assertSessionHasErrors('quantite32');
     }

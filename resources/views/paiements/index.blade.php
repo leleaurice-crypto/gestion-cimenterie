@@ -8,18 +8,13 @@
                :fil="['Tableau de bord' => route('dashboard'), 'Paiements' => null]" />
 
 <div class="row g-3 mb-4">
-    <div class="col-12 {{ commissions_visibles() ? 'col-md-4' : '' }}">
+    <div class="col-12 col-md-6">
         <x-stat-card libelle="Total encaissé" :valeur="format_fcfa($totaux['montant'])" icone="bi-cash-stack" couleur="success" />
     </div>
-    @commissions
-    <div class="col-6 col-md-4 no-print">
-        <x-stat-card libelle="Commissions prélevées" :valeur="format_fcfa($totaux['commission'])" icone="bi-percent" couleur="warning" />
+    <div class="col-12 col-md-6">
+        <x-stat-card libelle="Déposé à la banque avec ces paiements" :valeur="format_fcfa($totaux['depose'])" icone="bi-bank" couleur="info"
+                     aide="BV saisis avec les paiements (les BV saisis sur les bordereaux sont dans Semis)." />
     </div>
-    <div class="col-6 col-md-4 no-print">
-        <x-stat-card libelle="Encaissé net" :valeur="format_fcfa($totaux['net'])" icone="bi-wallet2" couleur="info"
-                     aide="Encaissé − commissions prélevées" />
-    </div>
-    @endcommissions
 </div>
 
 <div class="card">
@@ -50,19 +45,19 @@
                         <th scope="col" data-sort="1">Client</th>
                         <th scope="col">Commande</th>
                         <th scope="col" class="text-end" data-sort="3" data-sort-type="number">Montant</th>
-                        @commissions<th scope="col" class="text-end no-print" data-sort="4" data-sort-type="number">Commission</th>@endcommissions
+                        <th scope="col">BV</th>
                         <th scope="col">Observation</th>
                         <th scope="col" class="text-end"><span class="visually-hidden">Actions</span></th>
                     </tr>
                 </thead>
                 <tbody>
                     @foreach($paiements as $paiement)
-                        <tr data-row @class(['no-print' => (float) $paiement->montant_paye <= 0]) data-search="{{ $paiement->commande->client->nom }} {{ $paiement->commande->semi->numero }} {{ $paiement->observation }}">
+                        <tr data-row data-search="{{ $paiement->commande->client->nom }} {{ $paiement->commande->semi->numero }} {{ $paiement->versement?->numero_bv }} {{ $paiement->observation }}">
                             <td class="td-primary fw-semibold" data-sort-value="{{ $paiement->date_paiement->format('Y-m-d') }}">{{ $paiement->date_paiement->format('d/m/Y') }}</td>
                             <td data-label="Client"><a href="{{ route('clients.show', $paiement->commande->client) }}">{{ $paiement->commande->client->nom }}</a></td>
                             <td data-label="Commande"><a href="{{ route('commandes.show', $paiement->commande_id) }}">n° {{ $paiement->commande_id }}</a> <span class="text-secondary small">· {{ $paiement->commande->semi->numero }}</span></td>
                             <td data-label="Montant" class="text-end text-success fw-semibold" data-sort-value="{{ $paiement->montant_paye }}"><x-money :montant="$paiement->montant_paye" /></td>
-                            @commissions<td data-label="Commission" class="text-end no-print" data-sort-value="{{ $paiement->commission_prelevee }}"><x-money :montant="$paiement->commission_prelevee" /></td>@endcommissions
+                            <td data-label="BV" class="small">{{ $paiement->versement ? 'n° '.$paiement->versement->numero_bv : '—' }}</td>
                             <td data-label="Observation" class="small text-secondary">
                                 @if($paiement->avance_id)
                                     <span class="badge-statut statut-avance me-1"><i class="bi bi-piggy-bank" aria-hidden="true"></i>Avance</span>

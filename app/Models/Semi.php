@@ -16,13 +16,16 @@ class Semi extends Model
 
     protected $fillable = [
         'numero',
-        'nom',
+        'client_id',
         'periode_id',
         'date_livraison',
+        'destination',
         'ciment32',
         'quantite32',
+        'prix32',
         'ciment42',
         'quantite42',
+        'prix42',
     ];
 
     protected function casts(): array
@@ -39,6 +42,23 @@ class Semi extends Model
     public function commandes()
     {
         return $this->hasMany(Commande::class);
+    }
+
+    /**
+     * Client titulaire du bordereau : celui que la cimenterie connaît, même si le ciment
+     * est distribué à d'autres clients.
+     */
+    public function client()
+    {
+        return $this->belongsTo(Client::class);
+    }
+
+    /**
+     * Bordereaux de versement (BV) déposés à la cimenterie pour ce bordereau.
+     */
+    public function versements()
+    {
+        return $this->hasMany(Versement::class);
     }
 
     public function periode()
@@ -92,5 +112,36 @@ class Semi extends Model
         }
 
         return $this->quantiteChargee($type) - $this->quantiteCommandee($type, $saufCommandeId);
+    }
+
+    /**
+     * Types de ciment du bordereau ('32', '42').
+     *
+     * @return list<string>
+     */
+    public function types(): array
+    {
+        return array_values(array_filter(['32', '42'], fn ($type) => $this->{'ciment'.$type}));
+    }
+
+    public function getSacsChargesAttribute(): int
+    {
+        return $this->quantiteChargee('32') + $this->quantiteChargee('42');
+    }
+
+    public function getTonnesAttribute(): float
+    {
+        return $this->sacs_charges / config('cimenterie.sacs_par_tonne');
+    }
+
+    /**
+     * Montant dû à la cimenterie pour ce bordereau : sacs chargés × prix cimenterie, par type.
+     */
+    public function getMontantCimenterieAttribute(): float
+    {
+        return array_sum(array_map(
+            fn ($type) => $this->quantiteChargee($type) * (float) $this->{'prix'.$type},
+            $this->types()
+        ));
     }
 }
