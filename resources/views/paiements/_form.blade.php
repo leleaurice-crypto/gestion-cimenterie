@@ -2,9 +2,7 @@
 @php
     // Plafonds identiques à ceux vérifiés par le serveur
     $resteDisponible = $commande->reste_a_payer + ($paiement->exists ? $paiement->montant_paye : 0);
-    // Part cimenterie encore due sur la commande, sans compter ce paiement (le client paie d'abord la cimenterie).
-    $dejaPaye = $commande->total_paye - ($paiement->exists ? $paiement->montant_paye : 0);
-    $partCimenterie = max(0, $commande->part_cimenterie - min($dejaPaye, $commande->part_cimenterie));
+    $commissionDisponible = $commande->reste_commission + ($paiement->exists ? $paiement->commission_prelevee : 0);
 @endphp
 
 <div class="row g-4">
@@ -39,22 +37,28 @@
                                 </button>
                             @endif
                         </div>
+                        @commissions
+                        <div class="col-md-6">
+                            <x-form.input name="commission_prelevee" label="Commission prélevée" type="number" min="0" step="any" inputmode="decimal"
+                                          :max="$commissionDisponible" :value="$paiement->commission_prelevee ?? 0" suffixe="FCFA"
+                                          :aide="'Maximum : '.format_fcfa($commissionDisponible).' · 0 si aucune'" />
+                        </div>
+                        @endcommissions
+                    </div>
+
+                    <div class="row">
                         <div class="col-md-6">
                             <x-form.input name="date_paiement" label="Date du paiement" type="date" required
                                           :value="$paiement->date_paiement?->format('Y-m-d') ?? now()->format('Y-m-d')" />
+                        </div>
+                        <div class="col-md-6">
+                            <x-form.input name="numero_bv" label="N° du BV bancaire" :value="$paiement->numero_bv" maxlength="50"
+                                          :aide="'Bordereau de versement déposé à la banque pour le BL '.$commande->semi->numero.'. Repris dans le rapport mensuel.'" />
                         </div>
                     </div>
 
                     <x-form.textarea name="observation" label="Observation" :value="$paiement->observation" rows="2"
                                      aide="Facultatif : mode de paiement, référence, remarque…" maxlength="1000" />
-
-                    @include('paiements._depot', [
-                        'source' => 'montant_paye',
-                        'partCimenterie' => $partCimenterie,
-                        'bordereau' => $commande->semi->numero,
-                        'numero' => $paiement->versement?->numero_bv,
-                        'montant' => $paiement->versement?->montant,
-                    ])
 
                     <div class="d-flex flex-wrap gap-2 pt-2">
                         <button type="submit" class="btn btn-success">
@@ -81,6 +85,7 @@
                     <dt class="col-7">Montant total</dt><dd class="col-5"><x-money :montant="$commande->montant_total" /></dd>
                     <dt class="col-7">Déjà payé</dt><dd class="col-5 text-success"><x-money :montant="$commande->total_paye" /></dd>
                     <dt class="col-7">Reste à payer</dt><dd class="col-5 text-danger"><x-money :montant="$commande->reste_a_payer" /></dd>
+                    @commissions<dt class="col-7 border-top pt-2 mt-1">Commission restante</dt><dd class="col-5 border-top pt-2 mt-1 text-warning"><x-money :montant="$commande->reste_commission" /></dd>@endcommissions
                 </dl>
             </div>
         </div>

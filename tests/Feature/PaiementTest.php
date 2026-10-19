@@ -5,7 +5,6 @@ namespace Tests\Feature;
 use App\Models\Commande;
 use App\Models\Paiement;
 use App\Models\Semi;
-use App\Models\Versement;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -28,6 +27,7 @@ class PaiementTest extends TestCase
     {
         $this->post("/commandes/{$this->commande->id}/paiements", [
             'montant_paye' => 100000,
+            'commission_prelevee' => 2000,
             'date_paiement' => '2026-07-15',
             'observation' => 'Espèces',
         ])->assertRedirect(route('commandes.show', $this->commande));
@@ -36,66 +36,33 @@ class PaiementTest extends TestCase
         $this->assertEquals(280000, $this->commande->fresh()->reste_a_payer);
     }
 
-    public function test_paiement_avec_bv_enregistre_le_versement_sur_le_bordereau(): void
+    public function test_commission_vide_vaut_zero(): void
     {
         $this->post("/commandes/{$this->commande->id}/paiements", [
-            'montant_paye' => 380000,
+            'montant_paye' => 1000,
+            'commission_prelevee' => '',
             'date_paiement' => '2026-07-15',
-            'numero_bv' => '761311',
-            'montant_depose' => 375000,
         ])->assertSessionHasNoErrors();
 
-        $versement = Versement::sole();
-        $this->assertSame($this->commande->semi_id, $versement->semi_id);
-        $this->assertSame(Paiement::sole()->id, $versement->paiement_id);
-        $this->assertEquals(375000, $versement->montant);
-        $this->assertSame('2026-07-15', $versement->date_versement->format('Y-m-d'));
+        $this->assertEquals(0, Paiement::sole()->commission_prelevee);
     }
 
-    public function test_bv_facultatif_mais_montant_depose_exige_avec_le_numero(): void
+    public function test_commission_superieure_au_reste_refusee(): void
     {
         $this->post("/commandes/{$this->commande->id}/paiements", [
-            'montant_paye' => 1000, 'date_paiement' => '2026-07-15', 'numero_bv' => '761311',
-        ])->assertSessionHasErrors('montant_depose');
-
-        $this->post("/commandes/{$this->commande->id}/paiements", ['montant_paye' => 1000, 'date_paiement' => '2026-07-15'])
-            ->assertSessionHasNoErrors();
-        $this->assertDatabaseCount('versements', 0);
-    }
-
-    public function test_numero_de_bv_unique(): void
-    {
-        Versement::factory()->create(['semi_id' => $this->commande->semi_id, 'numero_bv' => '761311']);
-
-        $this->post("/commandes/{$this->commande->id}/paiements", [
-            'montant_paye' => 1000, 'date_paiement' => '2026-07-15', 'numero_bv' => '761311', 'montant_depose' => 1000,
-        ])->assertSessionHasErrors('numero_bv');
+            'montant_paye' => 1000,
+            'commission_prelevee' => 5001,
+            'date_paiement' => '2026-07-15',
+        ])->assertSessionHasErrors('commission_prelevee');
 
         $this->assertDatabaseCount('paiements', 0);
-    }
-
-    public function test_modification_du_bv_d_un_paiement(): void
-    {
-        $this->post("/commandes/{$this->commande->id}/paiements", [
-            'montant_paye' => 100000, 'date_paiement' => '2026-07-15', 'numero_bv' => 'A1', 'montant_depose' => 100000,
-        ]);
-        $paiement = Paiement::sole();
-
-        $this->put("/paiements/{$paiement->id}", [
-            'montant_paye' => 100000, 'date_paiement' => '2026-07-15', 'numero_bv' => 'A1', 'montant_depose' => 98000,
-        ])->assertSessionHasNoErrors();
-        $this->assertEquals(98000, Versement::sole()->montant);
-
-        // Numéro effacé : le BV est retiré.
-        $this->put("/paiements/{$paiement->id}", ['montant_paye' => 100000, 'date_paiement' => '2026-07-15'])
-            ->assertSessionHasNoErrors();
-        $this->assertDatabaseCount('versements', 0);
     }
 
     public function test_versement_superieur_a_la_dette_cree_une_avance(): void
     {
         $this->post("/commandes/{$this->commande->id}/paiements", [
             'montant_paye' => 500000,
+            'commission_prelevee' => 5000,
             'date_paiement' => '2026-07-15',
         ])->assertSessionHasNoErrors();
 
@@ -121,7 +88,8 @@ class PaiementTest extends TestCase
             'semi_id' => $this->commande->semi_id,
             'ciment32' => '1',
             'quantite32' => 50,
-            'prix_commission' => 50, // 3 750 + 50 = 3 800 le sac
+            'prix32' => 3800,
+            'prix_commission' => 0,
         ])->assertSessionHasNoErrors();
 
         // Nouvelle commande de 190 000 : 120 000 prélevés sur l'avance
@@ -144,19 +112,10 @@ class PaiementTest extends TestCase
         $this->assertEquals(50000, $this->commande->client->soldeAvances());
     }
 
-    public function test_le_client_paie_d_abord_la_part_cimenterie_puis_la_commission(): void
+    public function test_montant_banque_egal_total_moins_commission(): void
     {
-        // 380 000 = part cimenterie 375 000 (100 sacs × 3 750) + commission 5 000
-        $this->assertEquals(375000, $this->commande->part_cimenterie);
-
-        Paiement::factory()->for($this->commande)->create(['montant_paye' => 374000]);
-        $this->assertEquals(0, $this->commande->fresh()->commission_encaissee);
-
-        Paiement::factory()->for($this->commande)->create(['montant_paye' => 3000]);
-        $commande = $this->commande->fresh();
-        $this->assertEquals(375000, $commande->part_cimenterie_encaissee);
-        $this->assertEquals(2000, $commande->commission_encaissee);
-        $this->assertEquals(3000, $commande->reste_commission);
+        // 380 000 − 5 000, que la commande soit payée ou non
+        $this->assertEquals(375000, $this->commande->montant_banque);
 
         $this->get('/commandes')->assertDontSee(format_fcfa(375000), false);
         $this->afficherCommissions()->get('/commandes')->assertSee(format_fcfa(375000), false);
@@ -174,6 +133,7 @@ class PaiementTest extends TestCase
 
         $this->put("/paiements/{$paiement->id}", [
             'montant_paye' => 380000,
+            'commission_prelevee' => 5000,
             'date_paiement' => '2026-07-20',
             'observation' => 'Solde',
         ])->assertRedirect(route('commandes.show', $this->commande));
@@ -193,6 +153,7 @@ class PaiementTest extends TestCase
         // Disponible pour ce paiement : 380 000 − 200 000 = 180 000
         $this->put("/paiements/{$paiement->id}", [
             'montant_paye' => 180001,
+            'commission_prelevee' => 0,
             'date_paiement' => '2026-07-20',
         ])->assertSessionHasErrors('montant_paye');
 

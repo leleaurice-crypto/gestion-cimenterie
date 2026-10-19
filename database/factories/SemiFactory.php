@@ -19,9 +19,6 @@ class SemiFactory extends Factory
             'client_id' => Client::factory(),
             'numero' => fake()->unique()->bothify('SEMI-###??'),
             'date_livraison' => null,
-            'destination' => 'BAFOUSSAM',
-            'prix32' => 3750,
-            'prix42' => 4550,
         ];
     }
 }

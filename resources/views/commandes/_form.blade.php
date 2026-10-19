@@ -48,7 +48,7 @@
                         <div class="col-md-6">
                             <x-form.select name="semi_id" label="Semi (camion)" required placeholder="Choisir un semi…"
                                            :value="$commande->semi_id"
-                                           :options="$semis->mapWithKeys(fn ($s) => [$s->id => $s->numero.' — '.($s->client?->nom ?? 'client à compléter')])"
+                                           :options="$semis->mapWithKeys(fn ($s) => [$s->id => $s->numero.' — '.$s->client?->nom])"
                                            aide="Le stock disponible du semi s'affiche sous chaque type de ciment." />
                         </div>
                     </div>
@@ -60,7 +60,7 @@
                 <div class="card-body">
                     <h2 class="form-section-title"><span class="badge rounded-pill text-bg-primary">2</span> Ciment livré</h2>
                     @error('ciment32')
-                        @if(! $errors->has('quantite32'))
+                        @if(! $errors->has('quantite32') && ! $errors->has('prix32'))
                             <div class="alert alert-danger py-2 small">{{ $message }}</div>
                         @endif
                     @enderror
@@ -79,8 +79,8 @@
                                         <x-form.input :name="'quantite'.$type" label="Quantité" type="number" min="1" step="1" inputmode="numeric"
                                                       :value="$commande->{'quantite'.$type}" suffixe="sacs" />
                                         <div data-stock="{{ $type }}" aria-live="polite" style="margin-top:-.5rem" class="mb-2"></div>
-                                        {{-- Prix de vente = prix cimenterie du bordereau + commission par sac (calculé, jamais saisi) --}}
-                                        <div class="small" data-prix="{{ $type }}" aria-live="polite"></div>
+                                        <x-form.input :name="'prix'.$type" label="Prix unitaire" type="number" min="0" step="any" inputmode="decimal"
+                                                      :value="$commande->{'prix'.$type}" suffixe="FCFA / sac" />
                                     </div>
                                 </div>
                             </div>
@@ -97,35 +97,11 @@
                         <div class="col-md-6">
                             <x-form.input name="prix_commission" label="Commission par sac" type="number" min="0" step="any" inputmode="decimal"
                                           required :value="$commande->prix_commission ?? 0" suffixe="FCFA / sac"
-                                          aide="Ajoutée au prix cimenterie de chaque sac (32.5 et 42.5) pour fixer le prix de vente. Mettez 0 s'il n'y a pas de commission." />
+                                          aide="Appliquée à tous les sacs (32.5 et 42.5). Mettez 0 s'il n'y a pas de commission." />
                         </div>
                     </div>
                 </div>
             </div>
-
-            @unless($commande->exists)
-                {{-- 4. Paiement reçu à la livraison (facultatif) --}}
-                <div class="card mb-4">
-                    <div class="card-body">
-                        <h2 class="form-section-title"><span class="badge rounded-pill text-bg-primary">4</span> Paiement à la livraison <span class="fw-normal text-secondary small">(facultatif)</span></h2>
-                        <div class="row">
-                            <div class="col-md-6">
-                                <x-form.input name="paiement_montant" label="Montant reçu du client" type="number" min="0" step="any" inputmode="decimal" suffixe="FCFA"
-                                              aide="Laissez vide si le client n'a encore rien payé." />
-                            </div>
-                            <div class="col-md-6">
-                                <x-form.input name="paiement_date" label="Date du paiement" type="date" :value="now()->format('Y-m-d')" />
-                            </div>
-                        </div>
-
-                        @include('paiements._depot', [
-                            'source' => 'paiement_montant',
-                            'partCimenterie' => 0,
-                            'bordereau' => 'choisi',
-                        ])
-                    </div>
-                </div>
-            @endunless
         </div>
 
         {{-- Récapitulatif --}}
@@ -153,7 +129,7 @@
                         <span>Commission</span><strong class="text-warning" data-recap="commission">0 FCFA</strong>
                     </div>
                     <div class="recap-line">
-                        <span>Part cimenterie <span class="small text-secondary d-block">Sacs × prix cimenterie</span></span><strong class="text-info" data-recap="banque">0 FCFA</strong>
+                        <span>Montant banque <span class="small text-secondary d-block">Total − commission</span></span><strong class="text-info" data-recap="banque">0 FCFA</strong>
                     </div>
                     @endcommissions
                     <p class="small text-secondary mb-0 mt-2">

@@ -6,8 +6,6 @@ use App\Http\Requests\PaiementRequest;
 use App\Models\Avance;
 use App\Models\Commande;
 use App\Models\Paiement;
-use App\Models\Versement;
-use App\Services\EncaissementService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -19,7 +17,7 @@ class PaiementController extends Controller
             'commande.semi',
             fn ($q) => $q->where('periode_id', $this->periodeCourante()->id)
         )
-            ->with(['commande.client', 'commande.semi', 'versement'])
+            ->with(['commande.client', 'commande.semi'])
             ->orderByDesc('date_paiement')
             ->orderByDesc('id')
             ->get();
@@ -27,8 +25,15 @@ class PaiementController extends Controller
         $totaux = [
             'nombre' => $paiements->count(),
             'montant' => $paiements->sum('montant_paye'),
-            'depose' => $paiements->sum(fn ($p) => $p->versement?->montant ?? 0),
+            'commission' => $paiements->sum('commission_prelevee'),
         ];
+        $totaux['net'] = $totaux['montant'] - $totaux['commission'];
+
+        // Commissions masquées : un prélèvement de commission sans versement n'est pas listé.
+        if (! commissions_visibles()) {
+            $paiements = $paiements->filter(fn ($p) => (float) $p->montant_paye > 0)->values();
+            $totaux['nombre'] = $paiements->count();
+        }
 
         return view('paiements.index', compact('paiements', 'totaux'));
     }
@@ -42,22 +47,42 @@ class PaiementController extends Controller
         return view('paiements.create', compact('commande'));
     }
 
-    public function store(PaiementRequest $request, Commande $commande, EncaissementService $encaissement)
+    public function store(PaiementRequest $request, Commande $commande)
     {
         $this->verifierPeriode($commande->semi->periode_id);
 
-        $resultat = $encaissement->encaisser($commande, $request->safe()->only(['montant_paye', 'date_paiement', 'observation']), $request->depot());
+        $excedent = DB::transaction(function () use ($request, $commande) {
+            // Verrouille la commande pour éviter deux paiements simultanés qui dépasseraient le reste.
+            $commande = Commande::lockForUpdate()->findOrFail($commande->id);
+
+            // Le montant n'est pas plafonné : l'excédent devient une avance du client.
+            $this->verifierPlafonds($request, null, $commande->reste_commission);
+
+            $verse = round((float) $request->montant_paye, 2);
+            $reste = max(0, round((float) $commande->reste_a_payer, 2));
+            $pourCommande = min($verse, $reste);
+            $excedent = round($verse - $pourCommande, 2);
+
+            if ($pourCommande > 0 || (float) $request->commission_prelevee > 0) {
+                $commande->paiements()->create(['montant_paye' => $pourCommande] + $request->validated());
+            }
+
+            if ($excedent > 0) {
+                $commande->client->avances()->create([
+                    'montant' => $excedent,
+                    'date_avance' => $request->date_paiement,
+                    'observation' => trim('Excédent du paiement sur la commande n° '.$commande->id.'. '.$request->observation),
+                ]);
+            }
+
+            return $excedent;
+        });
 
         $message = 'Le paiement a été enregistré.';
 
-        if ($resultat['excedent'] > 0) {
-            $message = 'La commande est soldée. L\'excédent de '.format_fcfa($resultat['excedent'])
+        if ($excedent > 0) {
+            $message = 'La commande est soldée. L\'excédent de '.format_fcfa($excedent)
                 .' a été enregistré comme avance du client ; il sera prélevé sur sa prochaine commande.';
-        }
-
-        if ($resultat['versement']) {
-            $message .= ' BV n° '.$resultat['versement']->numero_bv.' ('.format_fcfa($resultat['versement']->montant)
-                .') enregistré sur le bordereau '.$commande->semi->numero.'.';
         }
 
         return redirect()
@@ -67,7 +92,7 @@ class PaiementController extends Controller
 
     public function edit(Paiement $paiement)
     {
-        $paiement->load('commande.client', 'commande.semi', 'commande.paiements', 'versement');
+        $paiement->load('commande.client', 'commande.semi', 'commande.paiements');
         $this->verifierPeriode($paiement->commande->semi->periode_id);
 
         return view('paiements.edit', compact('paiement'));
@@ -78,32 +103,27 @@ class PaiementController extends Controller
         $this->verifierPeriode($paiement->commande->semi->periode_id);
 
         DB::transaction(function () use ($request, $paiement) {
-            $commande = Commande::lockForUpdate()->with('paiements')->findOrFail($paiement->commande_id);
-            $montant = round((float) $request->montant_paye, 2);
-            $disponible = round((float) $commande->reste_a_payer + (float) $paiement->montant_paye, 2);
+            $commande = Commande::lockForUpdate()->findOrFail($paiement->commande_id);
 
-            // Un paiement ne peut pas dépasser le reste à payer de la commande.
-            if ($montant > $disponible) {
-                throw ValidationException::withMessages([
-                    'montant_paye' => 'Le montant payé dépasse le reste à payer ('.format_fcfa($disponible).'). '
-                        .'Pour un versement supérieur, enregistrez un nouveau paiement : l\'excédent deviendra une avance.',
-                ]);
-            }
+            $this->verifierPlafonds(
+                $request,
+                $commande->reste_a_payer + $paiement->montant_paye,
+                $commande->reste_commission + $paiement->commission_prelevee
+            );
 
             // Un paiement prélevé sur une avance ne peut pas dépasser ce qui reste de l'avance.
             if ($paiement->avance_id) {
                 $avance = Avance::lockForUpdate()->with('paiements')->findOrFail($paiement->avance_id);
                 $disponible = $avance->solde + $paiement->montant_paye;
 
-                if ($montant > round((float) $disponible, 2)) {
+                if (round((float) $request->montant_paye, 2) > round((float) $disponible, 2)) {
                     throw ValidationException::withMessages([
                         'montant_paye' => 'Ce paiement vient d\'une avance : il ne peut pas dépasser '.format_fcfa($disponible).'.',
                     ]);
                 }
             }
 
-            $paiement->update($request->safe()->only(['montant_paye', 'date_paiement', 'observation']));
-            $this->synchroniserDepot($paiement, $request->depot());
+            $paiement->update($request->validated());
         });
 
         return redirect()
@@ -115,48 +135,34 @@ class PaiementController extends Controller
     {
         $this->verifierPeriode($paiement->commande->semi->periode_id);
 
-        $versement = $paiement->versement;
         $paiement->delete();
-
-        $message = $paiement->avance_id
-            ? 'Le paiement a été supprimé ; son montant est de nouveau disponible sur l\'avance du client.'
-            : 'Le paiement a été supprimé.';
-
-        // Le dépôt à la banque a bien eu lieu : il reste enregistré sur le bordereau.
-        if ($versement) {
-            $message .= ' Le BV n° '.$versement->numero_bv.' reste enregistré sur le bordereau '.$paiement->commande->semi->numero.'.';
-        }
 
         return redirect()
             ->route('commandes.show', $paiement->commande_id)
-            ->with('success', $message);
+            ->with('success', $paiement->avance_id
+                ? 'Le paiement a été supprimé ; son montant est de nouveau disponible sur l\'avance du client.'
+                : 'Le paiement a été supprimé.');
     }
 
     /**
-     * BV saisi avec le paiement : créé, modifié ou retiré selon le formulaire.
+     * Même règle qu'avant : un paiement ne peut dépasser ni le reste à payer
+     * ni la commission restante.
      */
-    private function synchroniserDepot(Paiement $paiement, array $depot): void
+    private function verifierPlafonds(PaiementRequest $request, $resteDisponible, $commissionDisponible): void
     {
-        $versement = $paiement->versement;
+        $erreurs = [];
 
-        if (empty($depot['numero_bv'])) {
-            $versement?->delete();
-
-            return;
+        if ($resteDisponible !== null && round((float) $request->montant_paye, 2) > round((float) $resteDisponible, 2)) {
+            $erreurs['montant_paye'] = 'Le montant payé dépasse le reste à payer ('.format_fcfa($resteDisponible).'). '
+                .'Pour un versement supérieur, enregistrez un nouveau paiement : l\'excédent deviendra une avance.';
         }
 
-        $donnees = [
-            'numero_bv' => $depot['numero_bv'],
-            'montant' => $depot['montant_depose'],
-            'date_versement' => $paiement->date_paiement,
-        ];
+        if (round((float) $request->commission_prelevee, 2) > round((float) $commissionDisponible, 2)) {
+            $erreurs['commission_prelevee'] = 'La commission dépasse la commission restante ('.format_fcfa($commissionDisponible).').';
+        }
 
-        $versement
-            ? $versement->update($donnees)
-            : Versement::create($donnees + [
-                'semi_id' => $paiement->commande->semi_id,
-                'paiement_id' => $paiement->id,
-                'observation' => 'Versement de '.$paiement->commande->client->nom.' (commande n° '.$paiement->commande_id.')',
-            ]);
+        if ($erreurs) {
+            throw ValidationException::withMessages($erreurs);
+        }
     }
 }

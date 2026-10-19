@@ -19,13 +19,10 @@ class Semi extends Model
         'client_id',
         'periode_id',
         'date_livraison',
-        'destination',
         'ciment32',
         'quantite32',
-        'prix32',
         'ciment42',
         'quantite42',
-        'prix42',
     ];
 
     protected function casts(): array
@@ -51,14 +48,6 @@ class Semi extends Model
     public function client()
     {
         return $this->belongsTo(Client::class);
-    }
-
-    /**
-     * Bordereaux de versement (BV) déposés à la cimenterie pour ce bordereau.
-     */
-    public function versements()
-    {
-        return $this->hasMany(Versement::class);
     }
 
     public function periode()
@@ -135,12 +124,23 @@ class Semi extends Model
     }
 
     /**
-     * Montant dû à la cimenterie pour ce bordereau : sacs chargés × prix cimenterie, par type.
+     * Prix cimenterie d'un sac, déduit des commandes du bordereau : prix de vente − commission par sac.
+     * Null si aucune commande de ce type n'est encore passée sur le bordereau.
+     */
+    public function prixCimenterie(string $type): ?float
+    {
+        $commande = $this->commandes->first(fn ($c) => $c->{'ciment'.$type} && $c->{'prix'.$type} !== null);
+
+        return $commande ? (float) $commande->{'prix'.$type} - (float) $commande->prix_commission : null;
+    }
+
+    /**
+     * Montant dû à la cimenterie : sacs chargés × prix cimenterie, par type.
      */
     public function getMontantCimenterieAttribute(): float
     {
         return array_sum(array_map(
-            fn ($type) => $this->quantiteChargee($type) * (float) $this->{'prix'.$type},
+            fn ($type) => $this->quantiteChargee($type) * (float) $this->prixCimenterie($type),
             $this->types()
         ));
     }

@@ -7,11 +7,12 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 /**
- * Un semi est un bordereau de livraison de la cimenterie : il est établi au nom d'un client
- * (le titulaire), avec le prix cimenterie de chaque type de ciment et une destination.
- *
- * Le nom libre du semi est remplacé par le client titulaire, retrouvé d'après ce nom
+ * Un semi est un bordereau de livraison (B.L) de la cimenterie, établi au nom d'un client
+ * (le titulaire) : le nom libre du semi est remplacé par ce client, retrouvé d'après ce nom
  * (ou, à défaut, d'après le client de la première commande du semi).
+ *
+ * Le paiement porte le n° du BV bancaire (dépôt à la banque pour la cimenterie),
+ * repris dans le rapport mensuel.
  */
 return new class extends Migration
 {
@@ -21,9 +22,6 @@ return new class extends Migration
     {
         Schema::table('semis', function (Blueprint $table) {
             $table->foreignId('client_id')->nullable()->after('periode_id')->constrained('clients')->restrictOnDelete();
-            $table->decimal('prix32', 10, 2)->nullable()->after('quantite32');
-            $table->decimal('prix42', 10, 2)->nullable()->after('quantite42');
-            $table->string('destination')->nullable()->after('date_livraison');
         });
 
         $clients = DB::table('clients')->get(['id', 'user_id', 'nom']);
@@ -33,19 +31,24 @@ return new class extends Migration
 
             DB::table('semis')->where('id', $semi->id)->update([
                 'client_id' => $this->titulaire($semi, $clients->where('user_id', $semi->user_id), $commandes),
-                'prix32' => $this->prixCimenterie('32', $semi, $commandes),
-                'prix42' => $this->prixCimenterie('42', $semi, $commandes),
-                'destination' => config('cimenterie.destination'),
             ]);
         }
 
         Schema::table('semis', function (Blueprint $table) {
             $table->dropColumn('nom');
         });
+
+        Schema::table('paiements', function (Blueprint $table) {
+            $table->string('numero_bv')->nullable()->after('commission_prelevee');
+        });
     }
 
     public function down(): void
     {
+        Schema::table('paiements', function (Blueprint $table) {
+            $table->dropColumn('numero_bv');
+        });
+
         Schema::table('semis', function (Blueprint $table) {
             $table->string('nom')->nullable()->after('numero');
         });
@@ -58,7 +61,6 @@ return new class extends Migration
 
         Schema::table('semis', function (Blueprint $table) {
             $table->dropConstrainedForeignId('client_id');
-            $table->dropColumn(['prix32', 'prix42', 'destination']);
         });
     }
 
@@ -96,20 +98,5 @@ return new class extends Migration
         $mots = preg_split('/[^A-Z0-9]+/', Str::upper(Str::ascii($nom)), -1, PREG_SPLIT_NO_EMPTY);
 
         return implode(' ', array_diff($mots, self::MOTS_IGNORES));
-    }
-
-    /**
-     * Prix cimenterie d'un sac : prix de vente moins la commission par sac d'une commande
-     * de ce type sur le semi, sinon le prix par défaut si le semi transporte ce type.
-     */
-    private function prixCimenterie(string $type, $semi, $commandes): ?float
-    {
-        $commande = $commandes->first(fn ($c) => $c->{'ciment'.$type} && $c->{'prix'.$type} !== null);
-
-        if ($commande) {
-            return (float) $commande->{'prix'.$type} - (float) $commande->prix_commission;
-        }
-
-        return $semi->{'ciment'.$type} ? (float) config('cimenterie.prix.'.$type) : null;
     }
 };

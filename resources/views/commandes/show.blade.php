@@ -5,7 +5,10 @@
 @section('content')
 
 @php
-    $paiementsAffiches = $commande->paiements;
+    // Commissions masquées : un prélèvement de commission sans versement n'est pas listé.
+    $paiementsAffiches = commissions_visibles()
+        ? $commande->paiements
+        : $commande->paiements->filter(fn ($p) => (float) $p->montant_paye > 0);
 @endphp
 
 <x-page-header :titre="'Commande n° '.$commande->id"
@@ -56,9 +59,9 @@
                         <div class="small text-secondary mb-1"><i class="bi bi-truck me-1" aria-hidden="true"></i>Semi</div>
                         <a href="{{ route('semis.show', $commande->semi) }}" class="fw-bold fs-5 d-block">{{ $commande->semi->numero }}</a>
                         <div class="text-secondary small">
-                            Bordereau au nom de {{ $commande->semi->client?->nom ?? '(client à compléter)' }}
+                            {{ $commande->semi->client?->nom }}
                             @if($commande->semi->date_livraison)
-                                · du {{ $commande->semi->date_livraison->format('d/m/Y') }}
+                                · livraison le {{ $commande->semi->date_livraison->format('d/m/Y') }}
                             @endif
                         </div>
                     </div>
@@ -125,23 +128,20 @@
                             <tr>
                                 <th scope="col">Date</th>
                                 <th scope="col" class="text-end">Montant payé</th>
-                                <th scope="col" class="no-print">Dépôt banque</th>
+                                @commissions<th scope="col" class="text-end no-print">Commission</th>@endcommissions
+                                <th scope="col">N° du B.V</th>
                                 <th scope="col">Observation</th>
                                 <th scope="col" class="text-end no-print"><span class="visually-hidden">Actions</span></th>
                             </tr>
                         </thead>
                         <tbody>
                             @foreach($paiementsAffiches as $paiement)
-                                <tr>
+                                {{-- Un prélèvement de commission seul n'apparaît jamais sur le reçu imprimé --}}
+                                <tr @class(['no-print' => (float) $paiement->montant_paye <= 0])>
                                     <td class="td-primary fw-semibold">{{ $paiement->date_paiement->format('d/m/Y') }}</td>
                                     <td data-label="Montant payé" class="text-end text-success fw-semibold"><x-money :montant="$paiement->montant_paye" /></td>
-                                    <td data-label="Dépôt banque" class="small no-print">
-                                        @if($paiement->versement)
-                                            BV n° {{ $paiement->versement->numero_bv }} · <x-money :montant="$paiement->versement->montant" />
-                                        @else
-                                            <span class="text-secondary">—</span>
-                                        @endif
-                                    </td>
+                                    @commissions<td data-label="Commission" class="text-end no-print"><x-money :montant="$paiement->commission_prelevee" /></td>@endcommissions
+                                    <td data-label="N° du B.V">{{ $paiement->numero_bv ?: '—' }}</td>
                                     <td data-label="Observation" class="text-secondary small">
                                         @if($paiement->avance_id)
                                             <span class="badge-statut statut-avance me-1"><i class="bi bi-piggy-bank" aria-hidden="true"></i>Avance</span>
@@ -197,9 +197,9 @@
                 <dl class="row money-summary mb-0">
                     <dt class="col-7">Par sac</dt><dd class="col-5"><x-money :montant="$commande->prix_commission" /></dd>
                     <dt class="col-7">Commission totale</dt><dd class="col-5"><x-money :montant="$commande->commission_totale" /></dd>
-                    <dt class="col-7">Encaissée<div class="small fw-normal">Payé au-delà de la part cimenterie</div></dt><dd class="col-5 text-success"><x-money :montant="$commande->commission_encaissee" /></dd>
-                    <dt class="col-7">Reste à encaisser</dt><dd class="col-5 text-warning"><x-money :montant="$commande->reste_commission" /></dd>
-                    <dt class="col-7 border-top pt-2 mt-1">Part cimenterie<div class="small fw-normal">Sacs × prix cimenterie</div></dt><dd class="col-5 border-top pt-2 mt-1"><x-money :montant="$commande->part_cimenterie" /></dd>
+                    <dt class="col-7">Déjà prélevée</dt><dd class="col-5"><x-money :montant="$commande->commission_prelevee" /></dd>
+                    <dt class="col-7">Restante</dt><dd class="col-5 text-warning"><x-money :montant="$commande->reste_commission" /></dd>
+                    <dt class="col-7 border-top pt-2 mt-1">Montant banque<div class="small fw-normal">Total − commission</div></dt><dd class="col-5 border-top pt-2 mt-1"><x-money :montant="$commande->montant_banque" /></dd>
                 </dl>
             </div>
         </div>

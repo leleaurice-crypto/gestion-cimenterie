@@ -15,7 +15,9 @@ class RapportController extends Controller
         $bordereaux = $rapport->bordereaux($this->periodeCourante());
         $totaux = $rapport->totaux($bordereaux);
 
-        $aCompleter = $bordereaux->filter(fn ($semi) => ! $semi->client || ! $semi->chargementRenseigne() || ! $semi->date_livraison);
+        // Prix cimenterie inconnu tant qu'aucune commande d'un type n'est passée sur le bordereau.
+        $aCompleter = $bordereaux->filter(fn ($semi) => ! $semi->client || ! $semi->chargementRenseigne() || ! $semi->date_livraison
+            || collect($semi->types())->contains(fn ($type) => $semi->prixCimenterie($type) === null));
 
         return view('rapport.index', [
             'periode' => $this->periodeCourante(),

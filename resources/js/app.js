@@ -10,7 +10,6 @@ import { initConfirmations } from './modules/confirm';
 import { initFormulaires } from './modules/forms';
 import { initBlocsCiment } from './modules/ciment-toggle';
 import { initCommandeForm } from './modules/commande-form';
-import { initDepotsBancaires } from './modules/depot-bv';
 import { initTableaux } from './modules/table-tools';
 
 window.bootstrap = bootstrap;
@@ -26,7 +25,6 @@ document.addEventListener('DOMContentLoaded', () => {
     initFormulaires();
     initBlocsCiment();
     initCommandeForm();
-    initDepotsBancaires();
     initTableaux();
 
     // Graphiques : chargés uniquement sur les pages qui en contiennent

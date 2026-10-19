@@ -3,7 +3,7 @@
         ['route' => 'dashboard', 'actif' => 'dashboard', 'icone' => 'bi-speedometer2', 'libelle' => 'Tableau de bord', 'couleur' => '#f59e0b'],
         ['route' => 'commandes.index', 'actif' => 'commandes.*', 'icone' => 'bi-receipt', 'libelle' => 'Commandes', 'couleur' => '#38bdf8'],
         ['route' => 'paiements.index', 'actif' => 'paiements.*', 'icone' => 'bi-cash-coin', 'libelle' => 'Paiements', 'couleur' => '#22c55e'],
-        ['route' => 'semis.index', 'actif' => 'semis.*', 'icone' => 'bi-truck', 'libelle' => 'Semis & livraisons', 'couleur' => '#fb923c'],
+        ['route' => 'semis.index', 'actif' => 'semis.*', 'icone' => 'bi-truck', 'libelle' => 'Bordereaux de livraison', 'couleur' => '#fb923c'],
         ['route' => 'rapport.index', 'actif' => 'rapport.*', 'icone' => 'bi-file-earmark-spreadsheet', 'libelle' => 'Rapport mensuel', 'couleur' => '#4ade80'],
         ['route' => 'commissions.index', 'actif' => 'commissions.*', 'icone' => 'bi-percent', 'libelle' => 'Privés', 'couleur' => '#facc15', 'verrou' => true],
     ];

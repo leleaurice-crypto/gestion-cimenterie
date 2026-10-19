@@ -72,7 +72,7 @@ class ReferentielTest extends TestCase
     {
         $this->connecteAvecPeriode();
 
-        $this->post('/semis', ['numero' => 'LT-001', 'client_id' => Client::factory()->create()->id, 'prix32' => 3750, 'date_livraison' => '2026-07-10', 'ciment32' => '1', 'quantite32' => 600])
+        $this->post('/semis', ['numero' => 'LT-001', 'client_id' => $this->clientBordereau()->id, 'date_livraison' => '2026-07-10', 'ciment32' => '1', 'quantite32' => 600])
             ->assertRedirect(route('semis.index'));
 
         $this->assertDatabaseHas('semis', ['numero' => 'LT-001', 'periode_id' => $this->periode->id]);
@@ -83,7 +83,7 @@ class ReferentielTest extends TestCase
         $this->connecteAvecPeriode();
         Semi::factory()->create(['numero' => 'LT-001']);
 
-        $this->post('/semis', ['numero' => 'LT-001', 'client_id' => Client::factory()->create()->id])->assertSessionHasErrors('numero');
+        $this->post('/semis', ['numero' => 'LT-001', 'client_id' => $this->clientBordereau()->id])->assertSessionHasErrors('numero');
     }
 
     public function test_modification_du_semi_avec_date(): void
@@ -91,7 +91,7 @@ class ReferentielTest extends TestCase
         $this->connecteAvecPeriode();
         $semi = Semi::factory()->for($this->periode)->create();
 
-        $this->put("/semis/{$semi->id}", ['numero' => $semi->numero, 'client_id' => $semi->client_id, 'prix42' => 4550, 'date_livraison' => '2026-07-22', 'ciment42' => '1', 'quantite42' => 300])
+        $this->put("/semis/{$semi->id}", ['numero' => $semi->numero, 'client_id' => $this->clientBordereau()->id, 'date_livraison' => '2026-07-22', 'ciment42' => '1', 'quantite42' => 300])
             ->assertRedirect(route('semis.index'));
 
         $this->assertSame('2026-07-22', $semi->fresh()->date_livraison->format('Y-m-d'));

@@ -4,14 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\SemiRequest;
 use App\Models\Client;
-use App\Models\Commande;
 use App\Models\Semi;
-use App\Services\CompteCimenterie;
-use Illuminate\Support\Facades\DB;
 
 class SemiController extends Controller
 {
-    public function index(CompteCimenterie $compte)
+    public function index()
     {
         $semis = Semi::where('periode_id', $this->periodeCourante()->id)
             ->with(['client', 'commandes.paiements'])
@@ -20,22 +17,15 @@ class SemiController extends Controller
             ->orderBy('numero')
             ->get();
 
-        return view('semis.index', ['semis' => $semis, 'compte' => $compte->bordereaux()]);
+        return view('semis.index', compact('semis'));
     }
 
     public function create()
     {
-        // Prix cimenterie et destination repris du dernier bordereau saisi.
-        $dernier = Semi::latest('id')->first();
-
-        $semi = new Semi([
-            'client_id' => request()->integer('client') ?: null,
-            'destination' => $dernier?->destination ?? config('cimenterie.destination'),
-            'prix32' => $dernier?->prix32 ?? config('cimenterie.prix.32'),
-            'prix42' => $dernier?->prix42 ?? config('cimenterie.prix.42'),
+        return view('semis.create', [
+            'semi' => new Semi(['client_id' => request()->integer('client') ?: null]),
+            'clients' => $this->clients(),
         ]);
-
-        return view('semis.create', ['semi' => $semi, 'clients' => $this->clients()]);
     }
 
     public function store(SemiRequest $request)
@@ -49,13 +39,13 @@ class SemiController extends Controller
             ->with('success', "Le semi « {$semi->numero} » a été ajouté.");
     }
 
-    public function show(Semi $semi, CompteCimenterie $compte)
+    public function show(Semi $semi)
     {
         $this->verifierPeriode($semi->periode_id);
 
         $semi->load(['periode', 'client', 'commandes.client', 'commandes.paiements']);
 
-        return view('semis.show', ['semi' => $semi, 'compte' => $compte->pour($semi)]);
+        return view('semis.show', compact('semi'));
     }
 
     public function edit(Semi $semi)
@@ -71,19 +61,7 @@ class SemiController extends Controller
     {
         $this->verifierPeriode($semi->periode_id);
 
-        DB::transaction(function () use ($request, $semi) {
-            $semi->update($request->donneesSemi());
-
-            // Prix cimenterie corrigé : le prix de vente des commandes suit (prix cimenterie + commission).
-            if ($semi->wasChanged(['prix32', 'prix42'])) {
-                $semi->commandes->each(function (Commande $commande) use ($semi) {
-                    $donnees = $commande->only(['ciment32', 'quantite32', 'ciment42', 'quantite42', 'prix_commission']);
-                    $donnees += Commande::prixDeVente($semi, $donnees);
-
-                    $commande->update($donnees + Commande::calculerMontants($donnees));
-                });
-            }
-        });
+        $semi->update($request->donneesSemi());
 
         return redirect()
             ->route('semis.index')
@@ -93,10 +71,6 @@ class SemiController extends Controller
     public function destroy(Semi $semi)
     {
         $this->verifierPeriode($semi->periode_id);
-
-        if ($semi->versements()->exists()) {
-            return back()->with('error', "Impossible de supprimer le semi « {$semi->numero} » : des versements (BV) y sont enregistrés.");
-        }
 
         $nombre = $semi->commandes()->count();
 

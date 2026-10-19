@@ -27,13 +27,10 @@ class SemiRequest extends FormulaireRequest
             // Client titulaire du bordereau, parmi les clients du commercial connecté.
             'client_id' => ['required', 'integer', Rule::exists('clients', 'id')->where('user_id', $this->user()->id)],
             'date_livraison' => ['nullable', 'date'],
-            'destination' => ['nullable', 'string', 'max:255'],
             'ciment32' => ['boolean'],
             'quantite32' => ['nullable', 'required_if:ciment32,true', 'integer', 'min:1'],
-            'prix32' => ['nullable', 'required_if:ciment32,true', 'numeric', 'min:0'],
             'ciment42' => ['boolean'],
             'quantite42' => ['nullable', 'required_if:ciment42,true', 'integer', 'min:1'],
-            'prix42' => ['nullable', 'required_if:ciment42,true', 'numeric', 'min:0'],
         ];
     }
 
@@ -84,18 +81,16 @@ class SemiRequest extends FormulaireRequest
     public function attributes(): array
     {
         return [
-            'numero' => 'numéro du bordereau',
+            'numero' => 'numéro du B.L',
             'client_id' => 'client',
-            'date_livraison' => 'date du bordereau',
+            'date_livraison' => 'date de livraison',
             'quantite32' => 'quantité CPJ 32.5',
-            'prix32' => 'prix cimenterie CPJ 32.5',
             'quantite42' => 'quantité CPJ 42.5',
-            'prix42' => 'prix cimenterie CPJ 42.5',
         ];
     }
 
     /**
-     * Données prêtes à enregistrer : la quantité et le prix d'un type non coché sont vidés.
+     * Données prêtes à enregistrer : la quantité d'un type non coché est vidée.
      */
     public function donneesSemi(): array
     {
@@ -104,7 +99,6 @@ class SemiRequest extends FormulaireRequest
         foreach (['32', '42'] as $type) {
             if (! $donnees['ciment'.$type]) {
                 $donnees['quantite'.$type] = null;
-                $donnees['prix'.$type] = null;
             }
         }
 

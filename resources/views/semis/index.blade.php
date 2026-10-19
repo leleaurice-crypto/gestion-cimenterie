@@ -1,10 +1,10 @@
 @extends('layouts.app')
 
-@section('title', 'Semis & livraisons')
+@section('title', 'Bordereaux de livraison')
 
 @section('content')
 
-<x-page-header titre="Semis & livraisons" :sous-titre="$semis->count().' semi(s) sur la période'"
+<x-page-header titre="Bordereaux de livraison" :sous-titre="$semis->count().' semi(s) sur la période'"
                :fil="['Tableau de bord' => route('dashboard'), 'Semis' => null]">
     <x-slot:actions>
         <a href="{{ route('semis.create') }}" class="btn btn-primary"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i> Nouveau semi</a>
@@ -25,7 +25,7 @@
                 <label for="recherche-semis" class="visually-hidden">Rechercher</label>
                 <div class="input-group">
                     <span class="input-group-text bg-white"><i class="bi bi-search" aria-hidden="true"></i></span>
-                    <input type="search" id="recherche-semis" class="form-control" placeholder="N° de bordereau ou client…" data-table-search="semis">
+                    <input type="search" id="recherche-semis" class="form-control" placeholder="N° du bordereau ou client…" data-table-search="semis">
                 </div>
             </div>
             <label for="filtre-livraison" class="visually-hidden">Livraison</label>
@@ -42,13 +42,12 @@
             <table class="table table-app table-hover table-cards" data-table="semis">
                 <thead>
                     <tr>
-                        <th scope="col" data-sort="0">Semi</th>
+                        <th scope="col" data-sort="0">N° du B.L</th>
                         <th scope="col" data-sort="1">Livraison</th>
                         <th scope="col" class="text-end" data-sort="2" data-sort-type="number">Clients</th>
                         <th scope="col" data-sort="3" data-sort-type="number">Commandé / chargé</th>
                         <th scope="col" class="text-end" data-sort="4" data-sort-type="number">Chiffre d'affaires</th>
                         <th scope="col" class="text-end" data-sort="5" data-sort-type="number">Reste à payer</th>
-                        <th scope="col" data-sort="6" data-sort-type="number">Cimenterie</th>
                         <th scope="col" class="text-end"><span class="visually-hidden">Actions</span></th>
                     </tr>
                 </thead>
@@ -59,13 +58,12 @@
                             $sacs = $semi->commandes->sum(fn ($c) => $c->quantite_totale);
                             $ca = $semi->commandes->sum('montant_total');
                             $reste = $semi->commandes->sum(fn ($c) => $c->reste_a_payer);
-                            $situation = $compte->get($semi->id);
                         @endphp
                         <tr data-row data-search="{{ $semi->numero }} {{ $semi->client?->nom }}" data-livraison="{{ $semi->statut_livraison }}">
                             <td class="td-primary" data-sort-value="{{ $semi->numero }}">
                                 <div>
                                     <a href="{{ route('semis.show', $semi) }}" class="fw-semibold">{{ $semi->numero }}</a>
-                                    <div class="small text-secondary">{{ $semi->client?->nom ?? "Client à compléter" }}</div>
+                                    <div class="small text-secondary">{{ $semi->client?->nom ?? 'Client à compléter' }}</div>
                                 </div>
                             </td>
                             <td data-label="Livraison" data-sort-value="{{ $semi->date_livraison?->format('Y-m-d') ?? '9999' }}">
@@ -80,14 +78,6 @@
                             <td data-label="Sacs" data-sort-value="{{ $sacs }}"><x-chargement-semi :semi="$semi" /></td>
                             <td data-label="CA" class="text-end" data-sort-value="{{ $ca }}"><x-money :montant="$ca" /></td>
                             <td data-label="Reste" class="text-end {{ $reste > 0 ? 'text-danger fw-semibold' : 'text-secondary' }}" data-sort-value="{{ $reste }}"><x-money :montant="$reste" /></td>
-                            <td data-label="Cimenterie" data-sort-value="{{ $situation['reste'] ?? 0 }}">
-                                <div class="d-flex flex-column align-items-end align-items-md-start gap-1">
-                                    <x-statut-cimenterie :statut="$situation['statut'] ?? 'a_completer'" />
-                                    @if(($situation['reste'] ?? 0) > 0)
-                                        <span class="small text-secondary">Reste <x-money :montant="$situation['reste']" /></span>
-                                    @endif
-                                </div>
-                            </td>
                             <td class="text-end">
                                 <div class="table-actions">
                                     <a href="{{ route('commandes.create', ['semi' => $semi->id]) }}" class="btn btn-sm btn-light btn-icon" aria-label="Ajouter une commande sur ce semi" title="Ajouter une commande">
@@ -113,7 +103,7 @@
                         </tr>
                     @endforeach
                     <tr data-table-empty="semis" hidden>
-                        <td colspan="8"><x-empty-state icone="bi-search" titre="Aucun résultat" class="py-4" /></td>
+                        <td colspan="7"><x-empty-state icone="bi-search" titre="Aucun résultat" class="py-4" /></td>
                     </tr>
                 </tbody>
             </table>

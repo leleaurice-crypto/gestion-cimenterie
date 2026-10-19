@@ -24,11 +24,11 @@
 
                     <div class="row">
                         <div class="col-md-6">
-                            <x-form.input name="numero" label="N° du bordereau de livraison" required :value="$semi->numero" autofocus
-                                          aide="Tel qu'il figure sur le bordereau (ex. A202609010123)." />
+                            <x-form.input name="numero" label="Numéro du B.L" required :value="$semi->numero" autofocus
+                                          aide="Numéro unique (immatriculation ou référence)." />
                         </div>
                         <div class="col-md-6">
-                            <x-form.select name="client_id" label="Client du bordereau" required placeholder="Choisir un client…"
+                            <x-form.select name="client_id" label="Nom" required placeholder="Choisir un client…"
                                            :value="$semi->client_id"
                                            :options="$clients->mapWithKeys(fn ($c) => [$c->id => $c->nom.' — '.$c->telephone])"
                                            :aide="$clients->isEmpty() ? 'Aucun client : créez-en un d\'abord.' : 'Client au nom duquel la cimenterie a établi le bordereau.'" />
@@ -43,11 +43,8 @@
 
                     <div class="row">
                         <div class="col-md-6">
-                            <x-form.input name="date_livraison" label="Date du bordereau" type="date"
+                            <x-form.input name="date_livraison" label="Date de livraison" type="date"
                                           :value="$semi->date_livraison?->format('Y-m-d')" aide="Laissez vide si elle n'est pas encore connue." />
-                        </div>
-                        <div class="col-md-6">
-                            <x-form.input name="destination" label="Destination" :value="$semi->destination" />
                         </div>
                     </div>
                 </div>
@@ -57,7 +54,7 @@
             <div class="card mb-4">
                 <div class="card-body">
                     <h2 class="form-section-title"><span class="badge rounded-pill text-bg-primary">2</span> Ciment transporté</h2>
-                    <p class="small text-secondary" style="margin-top:-.5rem">Quantités et types du bordereau. Les commandes passées sur ce semi ne pourront pas dépasser ces quantités ; le prix cimenterie sert au rapport mensuel.</p>
+                    <p class="small text-secondary" style="margin-top:-.5rem">Les commandes passées sur ce semi ne pourront pas dépasser ces quantités.</p>
 
                     @if($semi->exists && ! $semi->chargementRenseigne() && ! $errors->any())
                         <div class="alert alert-warning py-2 small d-flex gap-2">
@@ -89,8 +86,6 @@
                                         <x-form.input :name="'quantite'.$type" label="Sacs chargés" type="number" min="{{ max(1, $dejaCommande) }}" step="1" inputmode="numeric"
                                                       :value="$semi->{'quantite'.$type}" suffixe="sacs"
                                                       :aide="$dejaCommande > 0 ? format_nombre($dejaCommande).' sac(s) déjà commandé(s) sur ce semi.' : null" />
-                                        <x-form.input :name="'prix'.$type" label="Prix cimenterie du sac" type="number" min="0" step="any" inputmode="decimal"
-                                                      :value="$semi->{'prix'.$type}" suffixe="FCFA" />
                                     </div>
                                 </div>
                             </div>

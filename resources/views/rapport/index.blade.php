@@ -11,7 +11,7 @@
     <div class="alert alert-warning d-flex gap-2">
         <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
         <div>
-            {{ $aCompleter->count() }} bordereau(x) incomplet(s) (client, date ou chargement manquant) :
+            {{ $aCompleter->count() }} bordereau(x) incomplet(s) (client, date, chargement ou commande manquant) :
             @foreach($aCompleter as $semi)
                 <a href="{{ route('semis.edit', $semi) }}" class="fw-semibold">{{ $semi->numero }}</a>@if(! $loop->last), @endif
             @endforeach
@@ -79,7 +79,7 @@
                         <th scope="col" class="text-end">Prix</th>
                         <th scope="col" class="text-end">Montant</th>
                         <th scope="col">N° du BV</th>
-                        <th scope="col">Cimenterie</th>
+                        <th scope="col">Mode achat</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -98,11 +98,11 @@
                             <td data-label="N° du B.L"><a href="{{ route('semis.show', $semi) }}">{{ $semi->numero }}</a></td>
                             <td data-label="Quantité" class="text-end tabular-nums">{{ str_replace('.', ',', (string) round($semi->tonnes, 2)) }} t</td>
                             <td data-label="Types">{{ \App\Services\RapportMensuel::types($semi) ?: '—' }}</td>
-                            <td data-label="Destination">{{ $semi->destination }}</td>
+                            <td data-label="Destination">{{ mb_strtoupper(config('cimenterie.destination')) }}</td>
                             <td data-label="Prix" class="text-end tabular-nums">{{ \App\Services\RapportMensuel::prix($semi) ?: '—' }}</td>
                             <td data-label="Montant" class="text-end"><x-money :montant="$semi->montant_cimenterie" /></td>
                             <td data-label="N° du BV" class="small">{{ $rapport->referencesBv($semi) ?: '—' }}</td>
-                            <td data-label="Cimenterie"><x-statut-cimenterie :statut="$rapport->situation($semi)['statut']" /></td>
+                            <td data-label="Mode achat">{{ $rapport->modeAchat($semi) ?: '—' }}</td>
                         </tr>
                     @endforeach
                 </tbody>

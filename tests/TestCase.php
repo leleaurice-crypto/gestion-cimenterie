@@ -2,6 +2,7 @@
 
 namespace Tests;
 
+use App\Models\Client;
 use App\Models\Periode;
 use App\Models\User;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
@@ -27,5 +28,13 @@ abstract class TestCase extends BaseTestCase
     protected function afficherCommissions(): static
     {
         return $this->withSession(['commissions.visibles_jusqua' => now()->addMinutes(5)->timestamp]);
+    }
+
+    /**
+     * Client du commercial connecté, au nom duquel un bordereau (semi) est établi.
+     */
+    protected function clientBordereau(): Client
+    {
+        return Client::factory()->create();
     }
 }

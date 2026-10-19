@@ -32,7 +32,7 @@
     @commissions
     <div class="col-6 col-xl-3 no-print">
         <x-stat-card libelle="Commissions" :valeur="format_fcfa($totalCommission)" icone="bi-percent" couleur="warning"
-                     :aide="'Encaissée : '.format_fcfa($commissionEncaissee).' · Reste : '.format_fcfa($resteCommission).' · Cimenterie : '.format_fcfa($partCimenterie)" />
+                     :aide="'Prélevée : '.format_fcfa($commissionPrelevee).' · Reste : '.format_fcfa($resteCommission).' · Banque : '.format_fcfa($montantBanque)" />
     </div>
     @endcommissions
 </div>

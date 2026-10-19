@@ -6,8 +6,8 @@
 
 @php
     $tauxEncaissement = $chiffreAffaire > 0 ? (int) round($montantPaye / $chiffreAffaire * 100) : 0;
-    $colFinance = 'col-xl-3';
-    $tauxCommission = $commissionTotale > 0 ? (int) round($commissionEncaissee / $commissionTotale * 100) : 0;
+    $colFinance = commissions_visibles() ? 'col-xl-3' : 'col-xl-4';
+    $tauxCommission = $commissionTotale > 0 ? (int) round($commissionPrelevee / $commissionTotale * 100) : 0;
     $pct = fn ($n) => $nombreCommandes > 0 ? round($n / $nombreCommandes * 100, 1) : 0;
 @endphp
 
@@ -40,14 +40,16 @@
         <x-stat-card libelle="Montant encaissé" :valeur="format_fcfa($montantPaye)" icone="bi-cash-stack" couleur="success"
                      :aide="$tauxEncaissement.' % du chiffre d\'affaires'" :progression="$tauxEncaissement" />
     </div>
-    <div class="col-12 col-sm-6 {{ $colFinance }}">
+    <div class="col-12 {{ commissions_visibles() ? "col-sm-6" : "" }} {{ $colFinance }}">
         <x-stat-card libelle="Reste à payer" :valeur="format_fcfa($resteAPayer)" icone="bi-hourglass-split" couleur="danger"
                      :aide="($partielles + $impayees).' commande(s) non soldée(s)'" />
     </div>
-    <div class="col-12 col-sm-6 col-xl-3">
-        <x-stat-card libelle="Reste à verser à la cimenterie" :valeur="format_fcfa($resteCimenterie)" icone="bi-bank" couleur="info"
-                     :aide="'Bordereaux du mois : '.format_fcfa($duCimenterie)" />
+    @commissions
+    <div class="col-12 col-sm-6 col-xl-3 no-print">
+        <x-stat-card libelle="Montant banque" :valeur="format_fcfa($montantBanque)" icone="bi-bank" couleur="info"
+                     aide="Montant total − commissions" />
     </div>
+    @endcommissions
 </div>
 
 {{-- Commissions (masquées par défaut) & activité --}}
@@ -63,18 +65,18 @@
                         <div class="fw-bold"><x-money :montant="$commissionTotale" /></div>
                     </div>
                     <div class="col-4">
-                        <div class="small text-secondary">Encaissée</div>
-                        <div class="fw-bold text-success"><x-money :montant="$commissionEncaissee" /></div>
+                        <div class="small text-secondary">Prélevée</div>
+                        <div class="fw-bold text-success"><x-money :montant="$commissionPrelevee" /></div>
                     </div>
                     <div class="col-4">
                         <div class="small text-secondary">Restante</div>
                         <div class="fw-bold text-warning"><x-money :montant="$resteCommission" /></div>
                     </div>
                 </div>
-                <div class="progress mt-3" style="height:8px" role="progressbar" aria-label="Commission encaissée" aria-valuenow="{{ $tauxCommission }}" aria-valuemin="0" aria-valuemax="100">
+                <div class="progress mt-3" style="height:8px" role="progressbar" aria-label="Commission prélevée" aria-valuenow="{{ $tauxCommission }}" aria-valuemin="0" aria-valuemax="100">
                     <div class="progress-bar bg-warning" style="width: {{ $tauxCommission }}%"></div>
                 </div>
-                <div class="small text-secondary mt-1">{{ $tauxCommission }} % de la commission déjà encaissée</div>
+                <div class="small text-secondary mt-1">{{ $tauxCommission }} % de la commission déjà prélevée</div>
             </div>
         </div>
     </div>

@@ -7,7 +7,6 @@ use App\Models\Client;
 use App\Models\Commande;
 use App\Models\Semi;
 use App\Services\AvanceService;
-use App\Services\EncaissementService;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -22,10 +21,10 @@ class CommandeController extends Controller
         $totalPaye = $commandes->sum(fn ($commande) => $commande->total_paye);
         $resteGlobal = $commandes->sum(fn ($commande) => $commande->reste_a_payer);
         $totalCommission = $commandes->sum('commission_totale');
-        $commissionEncaissee = $commandes->sum(fn ($commande) => $commande->commission_encaissee);
+        $commissionPrelevee = $commandes->sum(fn ($commande) => $commande->commission_prelevee);
         $resteCommission = $commandes->sum(fn ($commande) => $commande->reste_commission);
-        // Part de la cimenterie : montant total − commissions (qui reviennent au commercial)
-        $partCimenterie = $totalVentes - $totalCommission;
+        // Part à verser à la banque : montant total − commissions (qui reviennent au commercial)
+        $montantBanque = $totalVentes - $totalCommission;
 
         $semis = $commandes->pluck('semi')->unique('id')->sortBy('numero');
 
@@ -37,9 +36,9 @@ class CommandeController extends Controller
             'totalPaye',
             'resteGlobal',
             'totalCommission',
-            'commissionEncaissee',
+            'commissionPrelevee',
             'resteCommission',
-            'partCimenterie'
+            'montantBanque'
         ));
     }
 
@@ -51,24 +50,16 @@ class CommandeController extends Controller
         ])));
     }
 
-    public function store(CommandeRequest $request, AvanceService $avances, EncaissementService $encaissement)
+    public function store(CommandeRequest $request, AvanceService $avances)
     {
         $donnees = $request->donneesCommande();
         $preleve = 0;
-        $resultat = null;
 
-        $commande = DB::transaction(function () use ($request, $donnees, $avances, $encaissement, &$preleve, &$resultat) {
+        $commande = DB::transaction(function () use ($donnees, $avances, &$preleve) {
             $commande = Commande::create($donnees + Commande::calculerMontants($donnees));
 
             // Les avances disponibles du client sont prélevées automatiquement.
             $preleve = $avances->appliquer($commande);
-
-            // Paiement reçu à la livraison et dépôt à la banque, s'ils ont été saisis.
-            $paiement = $request->paiementInitial();
-
-            if ($paiement['montant_paye'] || $request->filled('numero_bv')) {
-                $resultat = $encaissement->encaisser($commande, $paiement, $request->depot());
-            }
 
             return $commande;
         });
@@ -79,14 +70,6 @@ class CommandeController extends Controller
             $message .= ' '.format_fcfa($preleve).' ont été prélevés automatiquement sur l\'avance du client.';
         }
 
-        if ($resultat && $resultat['excedent'] > 0) {
-            $message .= ' L\'excédent du paiement ('.format_fcfa($resultat['excedent']).') est enregistré comme avance du client.';
-        }
-
-        if ($resultat && $resultat['versement']) {
-            $message .= ' BV n° '.$resultat['versement']->numero_bv.' enregistré sur le bordereau.';
-        }
-
         return redirect()
             ->route('commandes.show', $commande)
             ->with('success', $message);
@@ -94,7 +77,7 @@ class CommandeController extends Controller
 
     public function show(Commande $commande)
     {
-        $commande->load(['client', 'semi.periode', 'semi.client', 'paiements' => fn ($q) => $q->with(['avance', 'versement'])->orderBy('date_paiement')->orderBy('id')]);
+        $commande->load(['client', 'semi.periode', 'semi.client', 'paiements' => fn ($q) => $q->with('avance')->orderBy('date_paiement')->orderBy('id')]);
         $soldeAvances = $commande->client->soldeAvances();
 
         // Consultation depuis la fiche client : on bascule sur la période de la commande.
@@ -164,7 +147,7 @@ class CommandeController extends Controller
                 'N°', 'Date', 'Client', 'Téléphone', 'Semi',
                 'Qté 32.5', 'Prix 32.5', 'Qté 42.5', 'Prix 42.5',
                 'Montant total', 'Payé', 'Reste',
-                ...($avecCommissions ? ['Commission', 'Commission encaissée', 'Reste commission', 'Part cimenterie'] : []),
+                ...($avecCommissions ? ['Commission', 'Commission prélevée', 'Reste commission', 'Montant banque'] : []),
                 'Statut',
             ], ';');
 
@@ -184,9 +167,9 @@ class CommandeController extends Controller
                     $commande->reste_a_payer,
                     ...($avecCommissions ? [
                         $commande->commission_totale,
-                        $commande->commission_encaissee,
+                        $commande->commission_prelevee,
                         $commande->reste_commission,
-                        $commande->part_cimenterie,
+                        $commande->montant_banque,
                     ] : []),
                     $statuts[$commande->statut],
                 ], ';');
@@ -207,7 +190,7 @@ class CommandeController extends Controller
     private function donneesFormulaire(Commande $commande): array
     {
         $semis = Semi::where('periode_id', $this->periodeCourante()->id)
-            ->with(['commandes', 'client'])
+            ->with(['client', 'commandes'])
             ->orderBy('numero')
             ->get();
 
@@ -218,9 +201,6 @@ class CommandeController extends Controller
             'transporte42' => $semi->ciment42,
             'restant32' => $semi->quantiteRestante('32', $commande->id),
             'restant42' => $semi->quantiteRestante('42', $commande->id),
-            // Prix cimenterie du bordereau : le prix de vente = prix cimenterie + commission.
-            'prix32' => $semi->prix32 !== null ? (float) $semi->prix32 : null,
-            'prix42' => $semi->prix42 !== null ? (float) $semi->prix42 : null,
         ]]);
 
         return [

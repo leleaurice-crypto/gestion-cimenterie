@@ -6,13 +6,12 @@ use App\Models\Commande;
 use App\Models\Paiement;
 use App\Models\Semi;
 use App\Models\User;
-use App\Models\Versement;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 /**
  * Commissions masquées par défaut, affichées après confirmation du mot de passe,
- * jamais imprimées ; elles se déduisent des paiements (rien n'est saisi à la main).
+ * jamais imprimées.
  */
 class CommissionsTest extends TestCase
 {
@@ -28,17 +27,19 @@ class CommissionsTest extends TestCase
         $this->actingAs(User::factory()->create(['password' => 'secret123']))
             ->withSession(['periode_id' => $this->periode->id]);
 
-        // 100 sacs à 3 800 (3 750 cimenterie + 50 de commission) : commission 5 000, part cimenterie 375 000.
+        // 100 sacs à 3 800, commission 50 / sac = 5 000 ; banque 375 000.
         $this->commande = Commande::factory()->for(Semi::factory()->for($this->periode))->create();
-        Paiement::factory()->for($this->commande)->create(['montant_paye' => 100000]);
+        Paiement::factory()->for($this->commande)->create(['montant_paye' => 100000, 'commission_prelevee' => 3000]);
+        // Prélèvement de commission seul, sans versement.
+        Paiement::factory()->for($this->commande)->create(['montant_paye' => 0, 'commission_prelevee' => 2000, 'observation' => 'Retrait commission']);
     }
 
     private function pages(): array
     {
         $c = $this->commande->id;
-        $p = Paiement::sole()->id;
+        $p = Paiement::where('montant_paye', 100000)->value('id');
 
-        return ['/dashboard', '/commandes', "/commandes/{$c}", "/commandes/{$c}/edit",
+        return ['/dashboard', '/commandes', "/commandes/{$c}", "/commandes/{$c}/edit", '/commandes/create',
             "/commandes/{$c}/paiements/create", "/paiements/{$p}/edit", '/paiements'];
     }
 
@@ -48,7 +49,10 @@ class CommissionsTest extends TestCase
             $this->get($url)
                 ->assertOk()
                 ->assertDontSee('Commission totale')
-                ->assertDontSee('Commission encaissée')
+                ->assertDontSee('Commissions prélevées')
+                ->assertDontSee('Montant banque')
+                ->assertDontSee('name="commission_prelevee"', false)
+                ->assertDontSee('Retrait commission')
                 ->assertDontSee(format_fcfa(375000));
         }
 
@@ -67,8 +71,8 @@ class CommissionsTest extends TestCase
         $this->get($retour)->assertDontSee('Commission totale');
 
         $this->post('/commissions/afficher', ['password' => 'secret123', 'retour' => $retour])->assertRedirect($retour);
-        $this->get($retour)->assertSee('Commission totale')->assertSee('Part cimenterie');
-        $this->assertStringContainsString('Commission encaissée', $this->get('/commandes/export')->streamedContent());
+        $this->get($retour)->assertSee('Commission totale')->assertSee('Retrait commission');
+        $this->assertStringContainsString('Commission prélevée', $this->get('/commandes/export')->streamedContent());
 
         // Au bout de quelques minutes, elles sont de nouveau masquées.
         $this->travel(6)->minutes();
@@ -77,70 +81,91 @@ class CommissionsTest extends TestCase
 
     public function test_masquer_a_la_demande(): void
     {
-        $this->afficherCommissions()->get('/commandes')->assertSee('Cimenterie :');
+        $this->afficherCommissions()->get('/commandes')->assertSee('Banque :');
 
         $this->post('/commissions/masquer', ['retour' => url('/commandes')])->assertRedirect(url('/commandes'));
-        $this->get('/commandes')->assertDontSee('Cimenterie :');
+        $this->get('/commandes')->assertDontSee('Banque');
     }
 
     public function test_les_commissions_ne_sont_jamais_imprimees(): void
     {
         $html = $this->afficherCommissions()->get("/commandes/{$this->commande->id}")->assertOk()->getContent();
 
+        // Carte commission, colonne commission et prélèvement seul : tous marqués « no-print ».
         $this->assertMatchesRegularExpression('/<div class="card no-print">\s*<div class="card-header"><h2[^>]*><i[^>]*><\/i> Commission<\/h2>/', $html);
+        $this->assertStringContainsString('<th scope="col" class="text-end no-print">Commission</th>', $html);
+        $this->assertMatchesRegularExpression('/<tr class="no-print">\s*<td[^>]*>[^<]*<\/td>\s*<td[^>]*><span[^>]*>0/', $html);
     }
 
-    public function test_modification_sans_affichage_conserve_la_commission(): void
+    public function test_modification_sans_affichage_conserve_les_commissions(): void
     {
         $c = $this->commande;
 
         $this->put("/commandes/{$c->id}", [
             'client_id' => $c->client_id, 'semi_id' => $c->semi_id,
-            'ciment32' => '1', 'quantite32' => 200,
+            'ciment32' => '1', 'quantite32' => 200, 'prix32' => 3800,
         ])->assertSessionHasNoErrors();
 
         $c->refresh();
         $this->assertEquals(50, $c->prix_commission);
-        $this->assertEquals(3800, $c->prix32);
         $this->assertEquals(10000, $c->commission_totale);
+
+        $paiement = Paiement::where('montant_paye', 100000)->first();
+        $this->put("/paiements/{$paiement->id}", ['montant_paye' => 90000, 'date_paiement' => '2026-07-10'])
+            ->assertSessionHasNoErrors();
+        $this->assertEquals(3000, $paiement->fresh()->commission_prelevee);
     }
 
-    public function test_nouvelle_commande_sans_commission_vendue_au_prix_cimenterie(): void
+    public function test_nouvelle_commande_sans_affichage(): void
     {
         $this->post('/commandes', [
             'client_id' => $this->commande->client_id, 'semi_id' => $this->commande->semi_id,
-            'ciment32' => '1', 'quantite32' => 10,
+            'ciment32' => '1', 'quantite32' => 10, 'prix32' => 4000,
         ])->assertSessionHasNoErrors();
 
-        $commande = Commande::latest('id')->first();
-        $this->assertEquals(0, $commande->commission_totale);
-        $this->assertEquals(3750, $commande->prix32);
+        $this->assertEquals(0, Commande::latest('id')->first()->commission_totale);
     }
 
-    public function test_prives_exige_le_mot_de_passe(): void
+    public function test_suivi_des_commissions_exige_le_mot_de_passe(): void
     {
         $this->get('/dashboard')->assertSee('Privés');
         // Le formulaire de commande demande toujours la commission par sac.
         $this->get('/commandes/create')->assertSee('name="prix_commission"', false);
 
         $this->get('/commissions')->assertRedirect(route('commissions.afficher', ['retour' => url('/commissions')]));
+        $this->put('/commissions/paiements/1', ['commission_prelevee' => 10])->assertRedirect();
+        $this->assertEquals(3000, Paiement::where('montant_paye', 100000)->value('commission_prelevee'));
 
         $this->post('/commissions/afficher', ['password' => 'secret123', 'retour' => url('/commissions')])
             ->assertRedirect(url('/commissions'));
-        $this->get('/commissions')->assertOk()->assertSee('Ma caisse')->assertSee('Commission encaissée');
+        $this->get('/commissions')->assertOk()->assertSee('Retrait commission', false)->assertSee('Prélevée');
     }
 
-    public function test_caisse_commission_gardee_ou_laissee_a_la_cimenterie(): void
+    public function test_valider_et_annuler_le_prelevement(): void
     {
         $this->afficherCommissions();
-        // Le client solde : 380 000 reçus au total.
-        Paiement::factory()->for($this->commande)->create(['montant_paye' => 280000]);
+        Paiement::where('montant_paye', 0)->delete();
+        // Reste 2 000 à prélever ; part de ce paiement : 50 000 × 5 000 / 380 000 ≈ 658.
+        $paiement = Paiement::factory()->for($this->commande)->create(['montant_paye' => 50000, 'commission_prelevee' => 0]);
 
-        // Le commercial dépose seulement la part cimenterie : il garde 5 000 de commission.
-        Versement::factory()->create(['semi_id' => $this->commande->semi_id, 'montant' => 375000]);
+        $this->get('/commissions?filtre=a-valider')->assertOk()->assertSee('Non prélevée')->assertSee('Valider '.format_fcfa(658));
 
-        $this->get('/commissions')->assertOk()
-            ->assertSeeInOrder(['Encaissé auprès des clients', format_fcfa(380000), 'Versé à la cimenterie', format_fcfa(375000),
-                'Argent en main', format_fcfa(5000), 'dont à verser à la cimenterie', format_fcfa(0), 'dont avances des clients', format_fcfa(0), 'dont votre commission', format_fcfa(5000)]);
+        $this->put("/commissions/paiements/{$paiement->id}", ['commission_prelevee' => 2001, 'paiement_id' => $paiement->id])
+            ->assertSessionHasErrors('commission_prelevee');
+        $this->assertEquals(0, $paiement->fresh()->commission_prelevee);
+
+        // Validation de la part proposée…
+        $this->put("/commissions/paiements/{$paiement->id}", ['valider_proposition' => '1'])->assertSessionHas('success');
+        $this->assertEquals(658, $paiement->fresh()->commission_prelevee);
+        $this->get('/commissions')->assertSee('73 %'); // (3 000 + 658) / 5 000
+
+        // … ou montant saisi par l'utilisateur.
+        $this->put("/commissions/paiements/{$paiement->id}", ['commission_prelevee' => 2000])->assertSessionHas('success');
+        $this->assertEquals(2000, $paiement->fresh()->commission_prelevee);
+        $this->assertEquals(0, $this->commande->fresh()->reste_commission);
+
+        $this->delete("/commissions/paiements/{$paiement->id}")->assertSessionHas('success');
+        $this->assertEquals(0, $paiement->fresh()->commission_prelevee);
+        $this->assertEquals(50000, $paiement->fresh()->montant_paye);
     }
 }
