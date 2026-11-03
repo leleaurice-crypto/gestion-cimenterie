@@ -10,8 +10,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 /**
- * Commissions masquées par défaut, affichées après confirmation du mot de passe,
- * jamais imprimées.
+ * Commissions visibles seulement dans l'espace Privés, après confirmation du mot de passe.
  */
 class CommissionsTest extends TestCase
 {
@@ -61,40 +60,41 @@ class CommissionsTest extends TestCase
         $this->assertStringNotContainsString('ommission', $csv);
     }
 
-    public function test_affichage_apres_confirmation_du_mot_de_passe(): void
+
+    public function test_affichage_apres_confirmation_du_mot_de_passe_dans_l_espace_prive_seulement(): void
     {
-        $retour = url("/commandes/{$this->commande->id}");
+        $prives = route('commissions.index');
 
-        $this->get('/commissions/afficher?retour='.urlencode($retour))->assertOk()->assertSee('Mot de passe');
+        $this->get('/commissions')->assertRedirect();
+        $this->get('/commissions/afficher?retour='.urlencode($prives))->assertOk()->assertSee('Mot de passe');
 
-        $this->post('/commissions/afficher', ['password' => 'faux', 'retour' => $retour])->assertSessionHasErrors('password');
-        $this->get($retour)->assertDontSee('Commission totale');
+        $this->post('/commissions/afficher', ['password' => 'faux', 'retour' => $prives])->assertSessionHasErrors('password');
 
-        $this->post('/commissions/afficher', ['password' => 'secret123', 'retour' => $retour])->assertRedirect($retour);
-        $this->get($retour)->assertSee('Commission totale')->assertSee('Retrait commission');
-        $this->assertStringContainsString('Commission prélevée', $this->get('/commandes/export')->streamedContent());
+        $this->post('/commissions/afficher', ['password' => 'secret123', 'retour' => $prives])->assertRedirect($prives);
+        $this->get('/commissions')->assertOk()->assertSee('Commission prélevée')->assertSee('Retrait commission');
 
-        // Au bout de quelques minutes, elles sont de nouveau masquées.
+        // Mot de passe confirmé : toujours rien sur les autres écrans ni dans l'export.
+        foreach ($this->pages() as $url) {
+            $this->get($url)
+                ->assertOk()
+                ->assertDontSee('Commission totale')
+                ->assertDontSee('Montant banque')
+                ->assertDontSee('name="commission_prelevee"', false)
+                ->assertDontSee('Retrait commission');
+        }
+        $this->assertStringNotContainsString('ommission', $this->get('/commandes/export')->streamedContent());
+
+        // Au bout de quelques minutes, l'espace Privés est de nouveau verrouillé.
         $this->travel(6)->minutes();
-        $this->get($retour)->assertDontSee('Commission totale');
+        $this->get('/commissions')->assertRedirect();
     }
 
     public function test_masquer_a_la_demande(): void
     {
-        $this->afficherCommissions()->get('/commandes')->assertSee('Banque :');
+        $this->afficherCommissions()->get('/commissions')->assertOk();
 
         $this->post('/commissions/masquer', ['retour' => url('/commandes')])->assertRedirect(url('/commandes'));
-        $this->get('/commandes')->assertDontSee('Banque');
-    }
-
-    public function test_les_commissions_ne_sont_jamais_imprimees(): void
-    {
-        $html = $this->afficherCommissions()->get("/commandes/{$this->commande->id}")->assertOk()->getContent();
-
-        // Carte commission, colonne commission et prélèvement seul : tous marqués « no-print ».
-        $this->assertMatchesRegularExpression('/<div class="card no-print">\s*<div class="card-header"><h2[^>]*><i[^>]*><\/i> Commission<\/h2>/', $html);
-        $this->assertStringContainsString('<th scope="col" class="text-end no-print">Commission</th>', $html);
-        $this->assertMatchesRegularExpression('/<tr class="no-print">\s*<td[^>]*>[^<]*<\/td>\s*<td[^>]*><span[^>]*>0/', $html);
+        $this->get('/commissions')->assertRedirect();
     }
 
     public function test_modification_sans_affichage_conserve_les_commissions(): void

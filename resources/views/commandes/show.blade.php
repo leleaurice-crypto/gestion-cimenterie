@@ -6,7 +6,7 @@
 
 @php
     // Commissions masquées : un prélèvement de commission sans versement n'est pas listé.
-    $paiementsAffiches = commissions_visibles()
+    $paiementsAffiches = commissions_affichees()
         ? $commande->paiements
         : $commande->paiements->filter(fn ($p) => (float) $p->montant_paye > 0);
 @endphp

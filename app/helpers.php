@@ -29,3 +29,14 @@ if (! function_exists('commissions_visibles')) {
         return (int) session('commissions.visibles_jusqua', 0) > now()->timestamp;
     }
 }
+
+if (! function_exists('commissions_affichees')) {
+    /**
+     * Les commissions (prélevées, récapitulatif) ne s'affichent que dans l'espace « Privés »,
+     * une fois le mot de passe confirmé : jamais sur les autres écrans ni dans les exports.
+     */
+    function commissions_affichees(): bool
+    {
+        return commissions_visibles() && request()->routeIs('commissions.*');
+    }
+}

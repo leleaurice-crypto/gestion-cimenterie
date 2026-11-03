@@ -56,7 +56,7 @@ class DashboardController extends Controller
 
         $paiementsRecents = Paiement::whereIn('commande_id', $commandes->pluck('id'))
             // Commissions masquées : un prélèvement de commission sans versement n'est pas listé.
-            ->when(! commissions_visibles(), fn ($q) => $q->where('montant_paye', '>', 0))
+            ->when(! commissions_affichees(), fn ($q) => $q->where('montant_paye', '>', 0))
             ->with('commande.client')
             ->orderByDesc('date_paiement')
             ->orderByDesc('id')

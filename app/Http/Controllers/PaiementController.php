@@ -30,7 +30,7 @@ class PaiementController extends Controller
         $totaux['net'] = $totaux['montant'] - $totaux['commission'];
 
         // Commissions masquées : un prélèvement de commission sans versement n'est pas listé.
-        if (! commissions_visibles()) {
+        if (! commissions_affichees()) {
             $paiements = $paiements->filter(fn ($p) => (float) $p->montant_paye > 0)->values();
             $totaux['nombre'] = $paiements->count();
         }

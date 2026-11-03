@@ -137,7 +137,7 @@ class CommandeController extends Controller
         $fichier = 'commandes-'.$periode->annee.'-'.str_pad($periode->mois, 2, '0', STR_PAD_LEFT).'.csv';
 
         // Les colonnes de commission ne sont exportées que si les commissions sont affichées.
-        $avecCommissions = commissions_visibles();
+        $avecCommissions = commissions_affichees();
 
         return response()->streamDownload(function () use ($commandes, $statuts, $avecCommissions) {
             $sortie = fopen('php://output', 'w');

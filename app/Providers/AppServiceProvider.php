@@ -29,8 +29,8 @@ class AppServiceProvider extends ServiceProvider
         Carbon::setLocale('fr');
         Paginator::useBootstrapFive();
 
-        // @commissions … @endcommissions : contenu affiché seulement après confirmation du mot de passe.
-        Blade::if('commissions', fn () => commissions_visibles());
+        // @commissions … @endcommissions : contenu affiché seulement dans l'espace Privés, mot de passe confirmé.
+        Blade::if('commissions', fn () => commissions_affichees());
 
         // Période active, sélecteur de période et notifications pour le layout.
         View::composer('layouts.app', function ($view) {

@@ -8,7 +8,7 @@
                :fil="['Tableau de bord' => route('dashboard'), 'Paiements' => null]" />
 
 <div class="row g-3 mb-4">
-    <div class="col-12 {{ commissions_visibles() ? 'col-md-4' : '' }}">
+    <div class="col-12 {{ commissions_affichees() ? 'col-md-4' : '' }}">
         <x-stat-card libelle="Total encaissé" :valeur="format_fcfa($totaux['montant'])" icone="bi-cash-stack" couleur="success" />
     </div>
     @commissions

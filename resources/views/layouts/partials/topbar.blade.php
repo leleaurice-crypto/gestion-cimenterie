@@ -36,9 +36,9 @@
     @endif
 
     <div class="ms-auto d-flex align-items-center gap-1 gap-sm-2">
-        {{-- Commissions : masquées, affichage sur confirmation du mot de passe --}}
+        {{-- Commissions : visibles seulement dans l'espace Privés, sur confirmation du mot de passe --}}
         @auth
-            @commissions
+            @if(commissions_visibles())
                 <form method="POST" action="{{ route('commissions.masquer') }}" class="no-print">
                     @csrf
                     <input type="hidden" name="retour" value="{{ url()->full() }}">
@@ -47,11 +47,11 @@
                     </button>
                 </form>
             @else
-                <a href="{{ route('commissions.afficher', ['retour' => url()->full()]) }}" class="btn btn-light btn-icon no-print"
-                   title="Afficher les commissions" aria-label="Afficher les commissions">
+                <a href="{{ route('commissions.afficher', ['retour' => route('commissions.index')]) }}" class="btn btn-light btn-icon no-print"
+                   title="Espace Privés (commissions)" aria-label="Espace Privés (commissions)">
                     <i class="bi bi-lock" aria-hidden="true"></i>
                 </a>
-            @endcommissions
+            @endif
         @endauth
 
         {{-- Notifications --}}

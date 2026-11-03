@@ -6,7 +6,7 @@
 
 @php
     $tauxEncaissement = $chiffreAffaire > 0 ? (int) round($montantPaye / $chiffreAffaire * 100) : 0;
-    $colFinance = commissions_visibles() ? 'col-xl-3' : 'col-xl-4';
+    $colFinance = commissions_affichees() ? 'col-xl-3' : 'col-xl-4';
     $tauxCommission = $commissionTotale > 0 ? (int) round($commissionPrelevee / $commissionTotale * 100) : 0;
     $pct = fn ($n) => $nombreCommandes > 0 ? round($n / $nombreCommandes * 100, 1) : 0;
 @endphp
@@ -40,7 +40,7 @@
         <x-stat-card libelle="Montant encaissé" :valeur="format_fcfa($montantPaye)" icone="bi-cash-stack" couleur="success"
                      :aide="$tauxEncaissement.' % du chiffre d\'affaires'" :progression="$tauxEncaissement" />
     </div>
-    <div class="col-12 {{ commissions_visibles() ? "col-sm-6" : "" }} {{ $colFinance }}">
+    <div class="col-12 {{ commissions_affichees() ? "col-sm-6" : "" }} {{ $colFinance }}">
         <x-stat-card libelle="Reste à payer" :valeur="format_fcfa($resteAPayer)" icone="bi-hourglass-split" couleur="danger"
                      :aide="($partielles + $impayees).' commande(s) non soldée(s)'" />
     </div>
@@ -81,7 +81,7 @@
         </div>
     </div>
     @endcommissions
-    <div class="col-12 {{ commissions_visibles() ? "col-lg-6" : "" }}">
+    <div class="col-12 {{ commissions_affichees() ? "col-lg-6" : "" }}">
         <div class="card h-100">
             <div class="card-header"><h2 class="card-title-sm"><i class="bi bi-box-seam text-primary" aria-hidden="true"></i> Activité du mois</h2></div>
             <div class="card-body">

@@ -118,7 +118,8 @@ class PaiementTest extends TestCase
         $this->assertEquals(375000, $this->commande->montant_banque);
 
         $this->get('/commandes')->assertDontSee(format_fcfa(375000), false);
-        $this->afficherCommissions()->get('/commandes')->assertSee(format_fcfa(375000), false);
+        // Même mot de passe confirmé : le montant banque reste réservé à l'espace Privés.
+        $this->afficherCommissions()->get('/commandes')->assertDontSee(format_fcfa(375000), false);
     }
 
     public function test_date_obligatoire(): void

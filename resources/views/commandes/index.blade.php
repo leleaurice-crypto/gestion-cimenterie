@@ -18,7 +18,7 @@
     </x-slot:actions>
 </x-page-header>
 
-@php $colStat = commissions_visibles() ? 'col-6 col-xl-3' : 'col-12 col-md-4'; @endphp
+@php $colStat = commissions_affichees() ? 'col-6 col-xl-3' : 'col-12 col-md-4'; @endphp
 <div class="row g-3 mb-4">
     <div class="{{ $colStat }}">
         <x-stat-card libelle="Total ventes" :valeur="format_fcfa($totalVentes)" icone="bi-graph-up-arrow" couleur="primary" />
