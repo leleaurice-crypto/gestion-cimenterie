@@ -64,6 +64,7 @@ Route::middleware(['auth', 'actif'])->group(function () {
         // Rapport mensuel des ventes pour la cimenterie (une ligne par bordereau)
         Route::get('/rapport', [RapportController::class, 'index'])->name('rapport.index');
         Route::get('/rapport/excel', [RapportController::class, 'excel'])->name('rapport.excel');
+        Route::get('/rapport/imprimer', [RapportController::class, 'imprimer'])->name('rapport.imprimer');
 
         Route::get('/commandes/export', [CommandeController::class, 'export'])->name('commandes.export');
         Route::resource('commandes', CommandeController::class);

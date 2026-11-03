@@ -170,11 +170,53 @@ class RapportTest extends TestCase
         $this->assertEquals(2640000, $feuille->getCell('K10')->getValue());
         $this->assertSame('', (string) $feuille->getCell('L10')->getValue());
 
-        $this->assertSame('TOTAL DES SACS DISTRIBUES', $feuille->getCell('B11')->getValue());
-        $this->assertEquals(1240, $feuille->getCell('G11')->getValue());
-        $this->assertEquals(62, $feuille->getCell('G12')->getValue());
-        $this->assertEquals(100, $feuille->getCell('G13')->getValue());
-        $this->assertEqualsWithDelta(0.62, $feuille->getCell('G14')->getCalculatedValue(), 0.0001);
-        $this->assertSame('Retards de livraison', $feuille->getCell('H12')->getValue());
+        // Modèle de la cimenterie : logos, en-tête et 25 lignes numérotées avant les totaux.
+        $this->assertCount(2, $feuille->getDrawingCollection());
+        $this->assertStringStartsWith('SUIVI DES VENTES CLIENTS POUR', $feuille->getCell('E4')->getValue());
+        $this->assertEquals(25, $feuille->getCell('B33')->getValue());
+        $this->assertNull($feuille->getCell('C11')->getValue());
+
+        $this->assertSame('TOTAL DES SACS DISTRIBUES', $feuille->getCell('B34')->getValue());
+        $this->assertEquals(1240, $feuille->getCell('G34')->getValue());
+        $this->assertEquals(62, $feuille->getCell('G35')->getValue());
+        $this->assertEquals(100, $feuille->getCell('G36')->getValue());
+        $this->assertEqualsWithDelta(0.62, $feuille->getCell('G37')->getCalculatedValue(), 0.0001);
+        $this->assertSame('Retards de livraison', $feuille->getCell('H35')->getValue());
+    }
+
+    public function test_plus_de_bordereaux_que_de_lignes_du_modele(): void
+    {
+        for ($i = 1; $i <= 27; $i++) {
+            $this->post('/semis', [
+                'numero' => 'BL'.$i, 'client_id' => $this->skz->id, 'date_livraison' => '2026-09-02',
+                'ciment32' => '1', 'quantite32' => 600,
+            ])->assertSessionHasNoErrors();
+        }
+
+        $feuille = IOFactory::load($this->get('/rapport/excel')->assertOk()->getFile()->getPathname())->getActiveSheet();
+
+        // Deux lignes ajoutées dans le cadre ; totaux et remarques décalés d'autant.
+        $this->assertEquals(27, $feuille->getCell('B35')->getValue());
+        $this->assertSame('BL27', $feuille->getCell('F35')->getValue());
+        $this->assertSame('TOTAL DES SACS DISTRIBUES', $feuille->getCell('B36')->getValue());
+        $this->assertEquals(27 * 600, $feuille->getCell('G36')->getValue());
+        $this->assertArrayHasKey('H37:M39', $feuille->getMergeCells());
+    }
+
+    public function test_rapport_a_imprimer_au_format_de_la_cimenterie(): void
+    {
+        $this->bordereauxDeSeptembre();
+
+        $this->get('/rapport/imprimer?objectif=100&remarques=Retards+de+livraison')
+            ->assertOk()
+            ->assertSee('images/rapport/logo-cimaco.png', false)
+            ->assertSee('images/rapport/sacs-cimaco.png', false)
+            ->assertSee('SUIVI DES VENTES CLIENTS POUR')
+            ->assertSeeInOrder(['ETS SKZ', '699558928', '02/09/2026', 'A202609010123', '30 tonnes'])
+            ->assertSee('<td class="sn">25</td>', false)
+            ->assertSeeInOrder(['TOTAL EN TONNE', '62 tonnes', '100 tonnes', '62 %'])
+            ->assertSee('Retards de livraison');
+
+        $this->get('/rapport/imprimer?objectif=-5')->assertSessionHasErrors('objectif');
     }
 }

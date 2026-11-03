@@ -35,7 +35,7 @@
 </div>
 
 <div class="card mb-4">
-    <div class="card-header"><h2 class="card-title-sm"><i class="bi bi-download" aria-hidden="true"></i> Télécharger le rapport Excel</h2></div>
+    <div class="card-header"><h2 class="card-title-sm"><i class="bi bi-download" aria-hidden="true"></i> Télécharger ou imprimer le rapport</h2></div>
     <div class="card-body">
         <form method="GET" action="{{ route('rapport.excel') }}" novalidate>
             <div class="row">
@@ -49,6 +49,9 @@
             </div>
             <button type="submit" class="btn btn-primary" @disabled($bordereaux->isEmpty())>
                 <i class="bi bi-file-earmark-excel me-1" aria-hidden="true"></i> Télécharger le rapport (.xlsx)
+            </button>
+            <button type="submit" class="btn btn-outline-primary" formaction="{{ route('rapport.imprimer') }}" formtarget="_blank" @disabled($bordereaux->isEmpty())>
+                <i class="bi bi-printer me-1" aria-hidden="true"></i> Imprimer le rapport
             </button>
         </form>
     </div>

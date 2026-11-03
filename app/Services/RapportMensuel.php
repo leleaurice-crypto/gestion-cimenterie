@@ -7,12 +7,8 @@ use App\Models\Semi;
 use App\Models\User;
 use Illuminate\Support\Collection;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
+use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Shared\Date as DateExcel;
-use PhpOffice\PhpSpreadsheet\Spreadsheet;
-use PhpOffice\PhpSpreadsheet\Style\Alignment;
-use PhpOffice\PhpSpreadsheet\Style\Border;
-use PhpOffice\PhpSpreadsheet\Style\Fill;
-use PhpOffice\PhpSpreadsheet\Worksheet\PageSetup;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
 /**
@@ -21,11 +17,13 @@ use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
  */
 class RapportMensuel
 {
-    private const ENTETES = [
-        'B' => 'SN', 'C' => 'CLIENTS', 'D' => 'CONTACTS', 'E' => 'DATE', 'F' => 'N° DU B.L',
-        'G' => 'QUANTITES', 'H' => 'TYPES', 'I' => 'DESTINATION', 'J' => 'PRIX', 'K' => 'MONTANT',
-        'L' => 'N° DU BV BANCAIRE', 'M' => 'MODE ACHAT',
-    ];
+    /** Modèle Excel de la cimenterie (resources/), en-têtes et cadre du tableau compris. */
+    private const MODELE = 'modeles/rapport-mensuel.xlsx';
+
+    /** Première ligne du tableau et nombre de lignes prévues dans le modèle (avant les totaux). */
+    private const PREMIERE_LIGNE = 9;
+
+    private const LIGNES_MODELE = 25;
 
     public const MODE_ACHAT = 'CASH BANK';
 
@@ -103,57 +101,39 @@ class RapportMensuel
         $bordereaux = $this->bordereaux($periode);
         $totaux = $this->totaux($bordereaux);
 
-        $classeur = new Spreadsheet;
-        $classeur->getProperties()->setCreator($user->name)->setTitle('Rapport des ventes '.$periode->libelle);
-        $classeur->getDefaultStyle()->getFont()->setName('Calibri')->setSize(11);
-
+        // Modèle de la cimenterie (logos, couleurs, polices, cadres) : seules les valeurs sont remplies.
+        $classeur = IOFactory::load(resource_path(self::MODELE));
+        $classeur->getProperties()->setCreator($user->name)->setLastModifiedBy($user->name)->setTitle('Rapport des ventes '.$periode->libelle);
         $feuille = $classeur->getActiveSheet();
-        $feuille->setTitle('RAPPORT DES VENTES');
-        $feuille->setShowGridlines(false);
 
-        foreach (['A' => 3, 'B' => 6, 'C' => 26, 'D' => 14, 'E' => 12, 'F' => 18, 'G' => 13, 'H' => 11, 'I' => 15, 'J' => 13, 'K' => 15, 'L' => 20, 'M' => 14] as $colonne => $largeur) {
-            $feuille->getColumnDimension($colonne)->setWidth($largeur);
+        // Plus de bordereaux que de lignes prévues : lignes ajoutées avant la dernière (qui ferme le cadre).
+        $lignes = max(self::LIGNES_MODELE, $bordereaux->count());
+
+        if ($lignes > self::LIGNES_MODELE) {
+            $feuille->insertNewRowBefore(self::PREMIERE_LIGNE + self::LIGNES_MODELE - 1, $lignes - self::LIGNES_MODELE);
         }
+
+        $derniere = self::PREMIERE_LIGNE + $lignes - 1;
 
         // En-tête
-        $feuille->mergeCells('F2:I2');
         $feuille->setCellValue('F2', DateExcel::PHPToExcel(now()->setDate($periode->annee, $periode->mois, 1)->startOfDay()));
-        $feuille->getStyle('F2')->getNumberFormat()->setFormatCode('dd/mm/yyyy');
-        $feuille->getStyle('F2')->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
-
-        $feuille->mergeCells('E4:I5');
         $feuille->setCellValue('E4', 'SUIVI DES VENTES CLIENTS POUR '.mb_strtoupper(config('cimenterie.nom')));
-        $feuille->mergeCells('E6:I7');
         $feuille->setCellValue('E6', mb_strtoupper($user->name).' - '.mb_strtoupper((string) config('cimenterie.destination')));
-        $feuille->getStyle('E4:I7')->applyFromArray([
-            'font' => ['bold' => true, 'size' => 14],
-            'alignment' => ['horizontal' => Alignment::HORIZONTAL_CENTER, 'vertical' => Alignment::VERTICAL_CENTER],
-        ]);
-        $feuille->getStyle('E4:I5')->applyFromArray([
-            'borders' => ['outline' => ['borderStyle' => Border::BORDER_MEDIUM]],
-        ]);
 
-        // Tableau
-        foreach (self::ENTETES as $colonne => $libelle) {
-            $feuille->setCellValue($colonne.'8', $libelle);
+        // Tableau : toutes les lignes du cadre sont numérotées, comme sur le rapport papier.
+        for ($ligne = self::PREMIERE_LIGNE; $ligne <= $derniere; $ligne++) {
+            $feuille->setCellValue('B'.$ligne, $ligne - self::PREMIERE_LIGNE + 1);
         }
 
-        $feuille->getStyle('B8:M8')->applyFromArray([
-            'font' => ['bold' => true],
-            'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => 'D9E1F2']],
-            'alignment' => ['horizontal' => Alignment::HORIZONTAL_CENTER, 'vertical' => Alignment::VERTICAL_CENTER, 'wrapText' => true],
-        ]);
-        $feuille->getRowDimension(8)->setRowHeight(30);
+        $ligne = self::PREMIERE_LIGNE;
 
-        $ligne = 9;
-
-        foreach ($bordereaux->values() as $index => $semi) {
-            $feuille->setCellValue('B'.$ligne, $index + 1);
+        foreach ($bordereaux->values() as $semi) {
             $feuille->setCellValue('C'.$ligne, $semi->client?->nom ?? 'À COMPLÉTER');
             $feuille->setCellValueExplicit('D'.$ligne, (string) $semi->client?->telephone, DataType::TYPE_STRING);
 
             if ($semi->date_livraison) {
                 $feuille->setCellValue('E'.$ligne, DateExcel::PHPToExcel($semi->date_livraison->copy()->startOfDay()));
+                $feuille->getStyle('E'.$ligne)->getNumberFormat()->setFormatCode('dd/mm/yyyy');
             }
 
             $feuille->setCellValueExplicit('F'.$ligne, $semi->numero, DataType::TYPE_STRING);
@@ -170,62 +150,25 @@ class RapportMensuel
                 : $feuille->setCellValueExplicit('J'.$ligne, str_replace("\u{202F}", '', self::prix($semi)), DataType::TYPE_STRING);
 
             $feuille->setCellValue('K'.$ligne, $semi->montant_cimenterie);
+            $feuille->getStyle('K'.$ligne)->getNumberFormat()->setFormatCode('#,##0');
             $feuille->setCellValueExplicit('L'.$ligne, $this->referencesBv($semi), DataType::TYPE_STRING);
             $feuille->setCellValue('M'.$ligne, $this->modeAchat($semi));
             $ligne++;
         }
 
-        $derniere = max(9, $ligne - 1);
-
-        $feuille->getStyle('E9:E'.$derniere)->getNumberFormat()->setFormatCode('dd/mm/yyyy');
-        $feuille->getStyle('J9:K'.$derniere)->getNumberFormat()->setFormatCode('#,##0');
-        $feuille->getStyle('B9:M'.$derniere)->getAlignment()->setVertical(Alignment::VERTICAL_CENTER);
-        $feuille->getStyle('B9:B'.$derniere)->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
-        $feuille->getStyle('D9:J'.$derniere)->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
-        $feuille->getStyle('B8:M'.$derniere)->getBorders()->getAllBorders()->setBorderStyle(Border::BORDER_THIN);
-
-        // Totaux et remarques
+        // Totaux (libellés déjà dans le modèle) et remarques
         $total = $derniere + 1;
-        $synthese = [
-            'TOTAL DES SACS DISTRIBUES' => $totaux['sacs'],
-            'TOTAL EN TONNE' => $totaux['tonnes'],
-            'OBJECTIF DE VENTE MENSUEL' => $objectif,
-            'POURCENTAGE DE REALISATION DES OBJECTIFS' => $objectif ? '=G'.($total + 1).'/G'.($total + 2) : null,
-        ];
+        $feuille->setCellValue('G'.$total, $totaux['sacs']);
+        $feuille->setCellValue('G'.($total + 1), $totaux['tonnes']);
+        $feuille->getStyle('G'.($total + 1))->getNumberFormat()->setFormatCode(self::formatTonnes($totaux['tonnes']));
 
-        foreach (array_keys($synthese) as $i => $libelle) {
-            $rang = $total + $i;
-            $feuille->mergeCells("B{$rang}:F{$rang}");
-            $feuille->setCellValue('B'.$rang, $libelle);
-
-            if ($synthese[$libelle] !== null) {
-                $feuille->setCellValue('G'.$rang, $synthese[$libelle]);
-            }
+        if ($objectif) {
+            $feuille->setCellValue('G'.($total + 2), $objectif);
+            $feuille->getStyle('G'.($total + 2))->getNumberFormat()->setFormatCode(self::formatTonnes($objectif));
+            $feuille->setCellValue('G'.($total + 3), '=G'.($total + 1).'/G'.($total + 2));
         }
 
-        $feuille->getStyle('G'.($total + 1))->getNumberFormat()->setFormatCode(self::formatTonnes($totaux['tonnes']));
-        $feuille->getStyle('G'.($total + 2))->getNumberFormat()->setFormatCode(self::formatTonnes((float) $objectif));
-        $feuille->getStyle('G'.($total + 3))->getNumberFormat()->setFormatCode('0.0%');
-        $feuille->getStyle("B{$total}:G".($total + 3))->applyFromArray([
-            'font' => ['bold' => true],
-            'borders' => ['allBorders' => ['borderStyle' => Border::BORDER_THIN]],
-            'alignment' => ['vertical' => Alignment::VERTICAL_CENTER],
-        ]);
-        $feuille->getStyle("G{$total}:G".($total + 3))->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
-
-        $feuille->mergeCells("H{$total}:M{$total}");
-        $feuille->setCellValue('H'.$total, 'NOTES ET REMARQUES GENERALE DU MARCHE ET PRATIQUES DES CONCURRENTS:');
-        $feuille->mergeCells('H'.($total + 1).':M'.($total + 3));
         $feuille->setCellValue('H'.($total + 1), (string) $remarques);
-        $feuille->getStyle('H'.$total)->getFont()->setBold(true);
-        $feuille->getStyle('H'.($total + 1))->getAlignment()->setWrapText(true)->setVertical(Alignment::VERTICAL_TOP);
-        $feuille->getStyle("H{$total}:M".($total + 3))->getBorders()->getOutline()->setBorderStyle(Border::BORDER_THIN);
-
-        $feuille->getPageSetup()
-            ->setOrientation(PageSetup::ORIENTATION_LANDSCAPE)
-            ->setPaperSize(PageSetup::PAPERSIZE_A4)
-            ->setFitToWidth(1)
-            ->setFitToHeight(0);
 
         (new Xlsx($classeur))->save($chemin);
         $classeur->disconnectWorksheets();
