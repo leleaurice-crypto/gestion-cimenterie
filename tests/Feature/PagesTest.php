@@ -20,7 +20,9 @@ class PagesTest extends TestCase
     {
         $this->connecteAvecPeriode();
 
-        foreach (['/', '/dashboard', '/commandes', '/commandes/create', '/paiements', '/semis', '/semis/create', '/clients', '/clients/create', '/profil'] as $url) {
+        $this->get('/')->assertRedirect('/dashboard');
+
+        foreach (['/periodes', '/prix-cimenterie', '/dashboard', '/commandes', '/commandes/create', '/paiements', '/semis', '/semis/create', '/clients', '/clients/create', '/profil'] as $url) {
             $this->get($url)->assertOk();
         }
     }

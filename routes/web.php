@@ -41,7 +41,9 @@ Route::middleware(['auth', 'actif'])->group(function () {
     Route::post('/commissions/masquer', [CommissionController::class, 'destroy'])->name('commissions.masquer');
 
     // Périodes (accessibles sans période active)
-    Route::get('/', [PeriodeController::class, 'index'])->name('accueil');
+    // Accueil : tableau de bord du mois actif (le mois en cours si aucun n'est choisi).
+    Route::redirect('/', '/dashboard')->name('accueil');
+    Route::get('/periodes', [PeriodeController::class, 'index'])->name('periodes.index');
     Route::post('/periodes/choisir', [PeriodeController::class, 'choisir'])->name('periodes.choisir');
     Route::post('/periodes', [PeriodeController::class, 'store'])->name('periodes.store');
 

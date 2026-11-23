@@ -16,7 +16,7 @@
         ['route' => 'prix-cimenterie.index', 'actif' => 'prix-cimenterie.*', 'icone' => 'bi-tags', 'libelle' => 'Prix cimenterie', 'couleur' => '#fbbf24'],
         ['route' => 'clients.index', 'actif' => 'clients.*', 'icone' => 'bi-people', 'libelle' => 'Clients', 'couleur' => '#a78bfa'],
         ['route' => 'avances.index', 'actif' => 'avances.*', 'icone' => 'bi-piggy-bank', 'libelle' => 'Avances clients', 'couleur' => '#2dd4bf'],
-        ['route' => 'accueil', 'actif' => 'accueil', 'icone' => 'bi-calendar3', 'libelle' => 'Périodes', 'couleur' => '#f472b6'],
+        ['route' => 'periodes.index', 'actif' => 'periodes.*', 'icone' => 'bi-calendar3', 'libelle' => 'Périodes', 'couleur' => '#f472b6'],
     ];
 
     // Administrateur : gestion des comptes des commerciaux

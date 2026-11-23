@@ -109,11 +109,22 @@ class ReferentielTest extends TestCase
 
     // --- Périodes ---------------------------------------------------------
 
-    public function test_sans_periode_redirection_vers_l_accueil(): void
+    public function test_l_application_s_ouvre_sur_le_tableau_de_bord_du_mois_en_cours(): void
     {
         $this->actingAs(User::factory()->create());
 
-        $this->get('/dashboard')->assertRedirect(route('accueil'));
+        $this->get('/')->assertRedirect('/dashboard');
+
+        // Aucune période choisie : le mois en cours est sélectionné (et son année créée).
+        $this->get('/dashboard')->assertOk()->assertSee(Periode::MOIS[now()->month].' '.now()->year);
+        $periode = Periode::where('annee', now()->year)->where('mois', now()->month)->sole();
+        $this->assertSame($periode->id, session('periode_id'));
+        $this->assertSame(12, Periode::where('annee', now()->year)->count());
+
+        // Un mois choisi reste actif.
+        $autre = Periode::factory()->create(['annee' => 2030, 'mois' => 1, 'nom_mois' => 'Janvier']);
+        $this->post('/periodes/choisir', ['periode_id' => $autre->id]);
+        $this->get('/dashboard')->assertSee('Janvier 2030');
     }
 
     public function test_choix_de_periode(): void
@@ -141,7 +152,7 @@ class ReferentielTest extends TestCase
     {
         $this->actingAs(User::factory()->create());
 
-        $this->post('/periodes', ['annee' => 2027])->assertRedirect(route('accueil'));
+        $this->post('/periodes', ['annee' => 2027])->assertRedirect(route('periodes.index'));
         $this->post('/periodes', ['annee' => 2027]);
 
         $this->assertSame(12, Periode::where('annee', 2027)->count());

@@ -57,7 +57,7 @@ class PeriodeController extends Controller
         $crees = Periode::creerAnnee((int) $validated['annee']);
 
         return redirect()
-            ->route('accueil')
+            ->route('periodes.index')
             ->with(
                 $crees > 0 ? 'success' : 'info',
                 $crees > 0
