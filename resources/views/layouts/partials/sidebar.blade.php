@@ -5,10 +5,15 @@
         ['route' => 'paiements.index', 'actif' => 'paiements.*', 'icone' => 'bi-cash-coin', 'libelle' => 'Paiements', 'couleur' => '#22c55e'],
         ['route' => 'semis.index', 'actif' => 'semis.*', 'icone' => 'bi-truck', 'libelle' => 'Bordereaux de livraison', 'couleur' => '#fb923c'],
         ['route' => 'rapport.index', 'actif' => 'rapport.*', 'icone' => 'bi-file-earmark-spreadsheet', 'libelle' => 'Rapport mensuel', 'couleur' => '#4ade80'],
-        ['route' => 'commissions.index', 'actif' => 'commissions.*', 'icone' => 'bi-percent', 'libelle' => 'Privés', 'couleur' => '#facc15', 'verrou' => true],
     ];
 
+    // Rapport des commissions : seulement pour un compte qui voit les commissions (mot de passe demandé)
+    if (voit_commissions()) {
+        $liensPeriode[] = ['route' => 'commissions.index', 'actif' => 'commissions.*', 'icone' => 'bi-percent', 'libelle' => 'Privés', 'couleur' => '#facc15', 'verrou' => true];
+    }
+
     $liensReferentiel = [
+        ['route' => 'prix-cimenterie.index', 'actif' => 'prix-cimenterie.*', 'icone' => 'bi-tags', 'libelle' => 'Prix cimenterie', 'couleur' => '#fbbf24'],
         ['route' => 'clients.index', 'actif' => 'clients.*', 'icone' => 'bi-people', 'libelle' => 'Clients', 'couleur' => '#a78bfa'],
         ['route' => 'avances.index', 'actif' => 'avances.*', 'icone' => 'bi-piggy-bank', 'libelle' => 'Avances clients', 'couleur' => '#2dd4bf'],
         ['route' => 'accueil', 'actif' => 'accueil', 'icone' => 'bi-calendar3', 'libelle' => 'Périodes', 'couleur' => '#f472b6'],

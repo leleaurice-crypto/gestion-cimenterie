@@ -20,29 +20,49 @@ export function initCommandeForm() {
     if (!form) return;
 
     const types = ['32', '42'];
-    // Les lignes commission et banque sont absentes quand les commissions sont masquées.
+    // Les lignes commission et banque sont absentes pour un compte qui ne voit pas les commissions.
     const sortie = (cle) => form.querySelector(`[data-recap="${cle}"]`) ?? {};
+    const stocks = JSON.parse(form.dataset.stocks || '{}');
+    const selectSemi = form.querySelector('#semi_id');
 
     const recalculer = () => {
         let montantTotal = 0;
         let sacs = 0;
+        let commission = 0;
+        const stock = stocks[selectSemi?.value];
 
         types.forEach((type) => {
             const actif = form.querySelector(`#ciment${type}`).checked;
             const quantite = actif ? nombre(form.querySelector(`#quantite${type}`)) : 0;
             const prix = actif ? nombre(form.querySelector(`#prix${type}`)) : 0;
             const montant = quantite * prix;
+            const tarif = stock ? stock[`tarif${type}`] : null;
 
             montantTotal += montant;
             sacs += quantite;
+
+            // Commission par sac = prix de vente − prix cimenterie (même formule que le serveur).
+            const indicationTarif = form.querySelector(`[data-tarif="${type}"]`);
+            if (indicationTarif) {
+                if (!stock || !actif) {
+                    indicationTarif.textContent = '';
+                } else if (tarif === null || tarif === undefined) {
+                    indicationTarif.textContent = 'Prix cimenterie non saisi pour la date de ce bordereau (menu « Prix cimenterie »).';
+                    indicationTarif.className = 'small mb-2 text-danger';
+                } else {
+                    const parSac = prix - tarif;
+                    commission += quantite * parSac;
+                    indicationTarif.textContent = `Prix cimenterie : ${formatFcfa(tarif)} · commission : ${formatFcfa(parSac)} / sac`;
+                    indicationTarif.className = `small mb-2 ${parSac < 0 ? 'text-danger' : 'text-warning'}`;
+                }
+                indicationTarif.style.marginTop = '-.5rem';
+            }
 
             sortie(`montant${type}`).textContent = formatFcfa(montant);
             sortie(`detail${type}`).textContent = actif && quantite
                 ? `${formatSacs(quantite)} sacs × ${formatFcfa(prix)}`
                 : 'Non sélectionné';
         });
-
-        const commission = sacs * nombre(form.querySelector('#prix_commission'));
 
         sortie('sacs').textContent = formatSacs(sacs);
         sortie('total').textContent = formatFcfa(montantTotal);
@@ -55,9 +75,6 @@ export function initCommandeForm() {
     recalculer();
 
     // Stock restant sur le semi choisi : indication et plafond des quantités.
-    const selectSemi = form.querySelector('#semi_id');
-    const stocks = JSON.parse(form.dataset.stocks || '{}');
-
     const afficherStock = () => {
         const stock = stocks[selectSemi?.value];
 

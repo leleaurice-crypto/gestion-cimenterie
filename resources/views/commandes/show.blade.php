@@ -195,7 +195,16 @@
             <div class="card-header"><h2 class="card-title-sm"><i class="bi bi-percent" aria-hidden="true"></i> Commission</h2></div>
             <div class="card-body">
                 <dl class="row money-summary mb-0">
-                    <dt class="col-7">Par sac</dt><dd class="col-5"><x-money :montant="$commande->prix_commission" /></dd>
+                    @foreach(['32' => '32.5', '42' => '42.5'] as $type => $libelle)
+                        @if($commande->{'ciment'.$type})
+                            <dt class="col-7">Par sac {{ $libelle }}
+                                @if($commande->{'prix_cimenterie'.$type} !== null)
+                                    <div class="small fw-normal">{{ format_nombre($commande->{'prix'.$type}) }} − {{ format_nombre($commande->{'prix_cimenterie'.$type}) }} (cimenterie)</div>
+                                @endif
+                            </dt>
+                            <dd class="col-5"><x-money :montant="$commande->commissionParSac($type)" /></dd>
+                        @endif
+                    @endforeach
                     <dt class="col-7">Commission totale</dt><dd class="col-5"><x-money :montant="$commande->commission_totale" /></dd>
                     <dt class="col-7">Déjà prélevée</dt><dd class="col-5"><x-money :montant="$commande->commission_prelevee" /></dd>
                     <dt class="col-7">Restante</dt><dd class="col-5 text-warning"><x-money :montant="$commande->reste_commission" /></dd>

@@ -81,6 +81,7 @@ class CompteController extends Controller
         return $donnees + [
             'actif' => $request->boolean('actif'),
             'is_admin' => $request->boolean('is_admin'),
+            'voit_commissions' => $request->boolean('voit_commissions'),
         ];
     }
 }

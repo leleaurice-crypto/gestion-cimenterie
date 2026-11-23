@@ -124,14 +124,50 @@ class Semi extends Model
     }
 
     /**
-     * Prix cimenterie d'un sac, déduit des commandes du bordereau : prix de vente − commission par sac.
-     * Null si aucune commande de ce type n'est encore passée sur le bordereau.
+     * Date qui fixe le prix cimenterie du bordereau : sa date de livraison, sinon aujourd'hui.
+     */
+    public function dateTarif(): string
+    {
+        return ($this->date_livraison ?? today())->toDateString();
+    }
+
+    /** @var array<string, ?float> */
+    private array $tarifs = [];
+
+    /**
+     * Prix en vigueur dans « Prix cimenterie » à la date du bordereau ; null s'il n'est pas saisi.
+     */
+    public function tarif(string $type): ?float
+    {
+        $cle = $type.'|'.$this->dateTarif();
+
+        if (! array_key_exists($cle, $this->tarifs)) {
+            $this->tarifs[$cle] = PrixCimenterie::applicable($type, $this->dateTarif());
+        }
+
+        return $this->tarifs[$cle];
+    }
+
+    /**
+     * Prix cimenterie d'un sac : le prix saisi dans « Prix cimenterie » à la date du bordereau.
+     * À défaut (anciens bordereaux), il est déduit des commandes : prix de vente − commission par sac.
+     * Null si rien ne permet de le connaître.
      */
     public function prixCimenterie(string $type): ?float
     {
+        if (($tarif = $this->tarif($type)) !== null) {
+            return $tarif;
+        }
+
         $commande = $this->commandes->first(fn ($c) => $c->{'ciment'.$type} && $c->{'prix'.$type} !== null);
 
-        return $commande ? (float) $commande->{'prix'.$type} - (float) $commande->prix_commission : null;
+        if (! $commande) {
+            return null;
+        }
+
+        return $commande->{'prix_cimenterie'.$type} !== null
+            ? (float) $commande->{'prix_cimenterie'.$type}
+            : (float) $commande->{'prix'.$type} - (float) $commande->prix_commission;
     }
 
     /**

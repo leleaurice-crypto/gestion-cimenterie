@@ -5,8 +5,8 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 
 /**
- * Affichage des commissions : masquées par défaut, visibles quelques minutes
- * après une nouvelle saisie du mot de passe.
+ * Espace « Privés » (rapport des commissions) : ouvert quelques minutes après une nouvelle
+ * saisie du mot de passe, pour un compte qui voit les commissions.
  */
 class CommissionController extends Controller
 {
@@ -14,6 +14,8 @@ class CommissionController extends Controller
 
     public function create(Request $request)
     {
+        abort_unless(voit_commissions(), 404);
+
         return view('commissions.deverrouiller', [
             'retour' => $this->retour($request->query('retour')),
         ]);
@@ -21,6 +23,8 @@ class CommissionController extends Controller
 
     public function store(Request $request)
     {
+        abort_unless(voit_commissions(), 404);
+
         $request->validate(
             ['password' => ['required', 'current_password']],
             [
@@ -32,7 +36,7 @@ class CommissionController extends Controller
         session(['commissions.visibles_jusqua' => now()->addMinutes(self::DUREE_MINUTES)->timestamp]);
 
         return redirect($this->retour($request->input('retour')))
-            ->with('success', 'Commissions affichées pendant '.self::DUREE_MINUTES.' minutes.');
+            ->with('success', 'Espace Privés ouvert pour '.self::DUREE_MINUTES.' minutes.');
     }
 
     public function destroy(Request $request)
@@ -47,7 +51,7 @@ class CommissionController extends Controller
         }
 
         return redirect($retour)
-            ->with('success', 'Commissions masquées.');
+            ->with('success', 'Espace Privés fermé.');
     }
 
     /**

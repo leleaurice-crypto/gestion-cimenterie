@@ -8,9 +8,9 @@ class PaiementRequest extends FormulaireRequest
 {
     protected function prepareForValidation(): void
     {
-        // Commissions masquées : le champ n'est pas dans le formulaire, la commission
+        // Compte qui ne voit pas les commissions : le champ n'est pas dans le formulaire, la commission
         // déjà prélevée sur ce paiement est conservée (0 pour un nouveau paiement).
-        if (! $this->exists('commission_prelevee')) {
+        if (! voit_commissions() || ! $this->exists('commission_prelevee')) {
             $paiement = $this->route('paiement');
 
             $this->merge(['commission_prelevee' => $paiement instanceof Paiement ? $paiement->commission_prelevee : 0]);

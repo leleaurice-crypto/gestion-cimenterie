@@ -201,6 +201,9 @@ class CommandeController extends Controller
             'transporte42' => $semi->ciment42,
             'restant32' => $semi->quantiteRestante('32', $commande->id),
             'restant42' => $semi->quantiteRestante('42', $commande->id),
+            // Prix cimenterie à la date du bordereau : base de la commission affichée en direct.
+            'tarif32' => $semi->tarif('32'),
+            'tarif42' => $semi->tarif('42'),
         ]]);
 
         return [

@@ -19,24 +19,36 @@ if (! function_exists('format_nombre')) {
     }
 }
 
+if (! function_exists('voit_commissions')) {
+    /**
+     * Le compte connecté voit-il les commissions ? (case cochée par l'administrateur sur le compte ;
+     * un compte de démonstration ne les voit nulle part.)
+     */
+    function voit_commissions(): bool
+    {
+        return (bool) auth()->user()?->voit_commissions;
+    }
+}
+
 if (! function_exists('commissions_visibles')) {
     /**
-     * Les commissions sont masquées par défaut ; elles ne s'affichent qu'après une nouvelle
-     * saisie du mot de passe, pour une courte durée (voir CommissionController).
+     * Espace « Privés » (rapport des commissions) déverrouillé : mot de passe confirmé
+     * depuis peu (voir CommissionController).
      */
     function commissions_visibles(): bool
     {
-        return (int) session('commissions.visibles_jusqua', 0) > now()->timestamp;
+        return voit_commissions() && (int) session('commissions.visibles_jusqua', 0) > now()->timestamp;
     }
 }
 
 if (! function_exists('commissions_affichees')) {
     /**
-     * Les commissions (prélevées, récapitulatif) ne s'affichent que dans l'espace « Privés »,
-     * une fois le mot de passe confirmé : jamais sur les autres écrans ni dans les exports.
+     * Les commissions s'affichent partout (tableau de bord, commandes, paiements, exports) pour un
+     * compte qui les voit, sauf dans le rapport mensuel de la cimenterie. Les reçus imprimés
+     * pour les clients les masquent (classe no-print).
      */
     function commissions_affichees(): bool
     {
-        return commissions_visibles() && request()->routeIs('commissions.*');
+        return voit_commissions() && ! request()->routeIs('rapport.*');
     }
 }

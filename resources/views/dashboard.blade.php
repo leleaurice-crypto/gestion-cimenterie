@@ -52,7 +52,7 @@
     @endcommissions
 </div>
 
-{{-- Commissions (masquées par défaut) & activité --}}
+{{-- Commissions (comptes qui les voient) & activité --}}
 <div class="row g-3 mb-4">
     @commissions
     <div class="col-12 col-lg-6 no-print">

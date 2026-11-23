@@ -79,27 +79,23 @@
                                         <x-form.input :name="'quantite'.$type" label="Quantité" type="number" min="1" step="1" inputmode="numeric"
                                                       :value="$commande->{'quantite'.$type}" suffixe="sacs" />
                                         <div data-stock="{{ $type }}" aria-live="polite" style="margin-top:-.5rem" class="mb-2"></div>
-                                        <x-form.input :name="'prix'.$type" label="Prix unitaire" type="number" min="0" step="any" inputmode="decimal"
+                                        <x-form.input :name="'prix'.$type" label="Prix de vente" type="number" min="0" step="any" inputmode="decimal"
                                                       :value="$commande->{'prix'.$type}" suffixe="FCFA / sac" />
+                                        @commissions
+                                            {{-- Prix cimenterie à la date du bordereau et commission par sac, en direct --}}
+                                            <div data-tarif="{{ $type }}" aria-live="polite" style="margin-top:-.5rem" class="small mb-2"></div>
+                                        @endcommissions
                                     </div>
                                 </div>
                             </div>
                         @endforeach
                     </div>
-                </div>
-            </div>
-
-            {{-- 3. Commission par sac : toujours saisie, même quand les commissions sont masquées --}}
-            <div class="card mb-4">
-                <div class="card-body">
-                    <h2 class="form-section-title"><span class="badge rounded-pill text-bg-primary">3</span> Commission</h2>
-                    <div class="row">
-                        <div class="col-md-6">
-                            <x-form.input name="prix_commission" label="Commission par sac" type="number" min="0" step="any" inputmode="decimal"
-                                          required :value="$commande->prix_commission ?? 0" suffixe="FCFA / sac"
-                                          aide="Appliquée à tous les sacs (32.5 et 42.5). Mettez 0 s'il n'y a pas de commission." />
-                        </div>
-                    </div>
+                    @commissions
+                        <p class="small text-secondary mb-0 mt-3">
+                            <i class="bi bi-percent" aria-hidden="true"></i>
+                            Commission par sac = prix de vente − prix cimenterie (menu <a href="{{ route('prix-cimenterie.index') }}">Prix cimenterie</a>), calculée automatiquement.
+                        </p>
+                    @endcommissions
                 </div>
             </div>
         </div>

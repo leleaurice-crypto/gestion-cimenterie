@@ -35,7 +35,10 @@
                             @endif
                         </td>
                         <td data-label="E-mail">{{ $compte->email }}</td>
-                        <td data-label="Rôle">{{ $compte->is_admin ? 'Administrateur' : 'Commercial' }}</td>
+                        <td data-label="Rôle">
+                            {{ $compte->is_admin ? 'Administrateur' : 'Commercial' }}
+                            <div class="small text-secondary">{{ $compte->voit_commissions ? 'Voit les commissions' : 'Sans commissions' }}</div>
+                        </td>
                         <td data-label="Statut">
                             @if($compte->actif)
                                 <span class="badge-statut statut-payee"><i class="bi bi-check-circle-fill" aria-hidden="true"></i>Actif</span>

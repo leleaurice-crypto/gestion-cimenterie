@@ -135,6 +135,9 @@ class RapportTest extends TestCase
 
     public function test_bordereau_sans_commande_signale_a_completer(): void
     {
+        // Ni prix cimenterie saisi ni commande : le prix du bordereau est inconnu.
+        \App\Models\PrixCimenterie::query()->delete();
+
         Semi::factory()->for($this->periode)->create([
             'numero' => 'A202609090001', 'client_id' => $this->skz->id, 'date_livraison' => '2026-09-09',
             'ciment32' => true, 'quantite32' => 600,

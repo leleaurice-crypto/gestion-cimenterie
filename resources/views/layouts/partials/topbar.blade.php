@@ -36,14 +36,14 @@
     @endif
 
     <div class="ms-auto d-flex align-items-center gap-1 gap-sm-2">
-        {{-- Commissions : visibles seulement dans l'espace Privés, sur confirmation du mot de passe --}}
-        @auth
+        {{-- Espace Privés (rapport des commissions) : comptes qui voient les commissions, mot de passe confirmé --}}
+        @if(voit_commissions())
             @if(commissions_visibles())
                 <form method="POST" action="{{ route('commissions.masquer') }}" class="no-print">
                     @csrf
                     <input type="hidden" name="retour" value="{{ url()->full() }}">
-                    <button type="submit" class="btn btn-warning btn-sm d-flex align-items-center gap-1" data-no-loading title="Masquer les commissions">
-                        <i class="bi bi-eye-slash" aria-hidden="true"></i><span class="d-none d-sm-inline">Masquer les commissions</span>
+                    <button type="submit" class="btn btn-warning btn-sm d-flex align-items-center gap-1" data-no-loading title="Fermer l'espace Privés">
+                        <i class="bi bi-lock" aria-hidden="true"></i><span class="d-none d-sm-inline">Fermer Privés</span>
                     </button>
                 </form>
             @else
@@ -52,7 +52,7 @@
                     <i class="bi bi-lock" aria-hidden="true"></i>
                 </a>
             @endif
-        @endauth
+        @endif
 
         {{-- Notifications --}}
         <div class="dropdown">

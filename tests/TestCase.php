@@ -4,6 +4,7 @@ namespace Tests;
 
 use App\Models\Client;
 use App\Models\Periode;
+use App\Models\PrixCimenterie;
 use App\Models\User;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 
@@ -18,8 +19,22 @@ abstract class TestCase extends BaseTestCase
     {
         $this->periode = $periode ?? Periode::factory()->create(['annee' => 2026, 'mois' => 7, 'nom_mois' => 'Juillet']);
 
-        return $this->actingAs(User::factory()->create())
+        // Compte qui voit les commissions, avec les prix cimenterie de l'exemple : 3 750 (32.5) et 4 550 (42.5).
+        $this->actingAs(User::factory()->create(['voit_commissions' => true]))
             ->withSession(['periode_id' => $this->periode->id]);
+
+        $this->prixCimenterie(3750, 4550);
+
+        return $this;
+    }
+
+    /**
+     * Prix cimenterie du commercial connecté, applicables à partir de la date donnée.
+     */
+    protected function prixCimenterie(float $prix32, float $prix42, string $date = '2000-01-01'): void
+    {
+        PrixCimenterie::create(['type' => '32', 'prix' => $prix32, 'date_application' => $date]);
+        PrixCimenterie::create(['type' => '42', 'prix' => $prix42, 'date_application' => $date]);
     }
 
     /**

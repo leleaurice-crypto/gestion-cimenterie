@@ -39,9 +39,13 @@
                         </div>
                         @commissions
                         <div class="col-md-6">
+                            {{-- Proposition au prorata du versement (modifiable) : commission × versé ÷ montant de la commande --}}
                             <x-form.input name="commission_prelevee" label="Commission prélevée" type="number" min="0" step="any" inputmode="decimal"
-                                          :max="$commissionDisponible" :value="$paiement->commission_prelevee ?? 0" suffixe="FCFA"
-                                          :aide="'Maximum : '.format_fcfa($commissionDisponible).' · 0 si aucune'" />
+                                          required :max="$commissionDisponible" :value="$paiement->commission_prelevee" suffixe="FCFA"
+                                          :data-commission-taux="$commande->montant_total > 0 ? $commande->commission_totale / $commande->montant_total : 0"
+                                          :data-commission-max="(float) $commissionDisponible"
+                                          :data-reste-commande="(float) $resteDisponible"
+                                          :aide="'Proposée au prorata du versement, modifiable. Commission restante : '.format_fcfa($commissionDisponible).' · 0 si aucune.'" />
                         </div>
                         @endcommissions
                     </div>

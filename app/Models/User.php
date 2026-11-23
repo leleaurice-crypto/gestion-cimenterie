@@ -23,6 +23,7 @@ class User extends Authenticatable
         'email',
         'password',
         'is_admin',
+        'voit_commissions',
         'actif',
     ];
 
@@ -31,6 +32,7 @@ class User extends Authenticatable
      */
     protected $attributes = [
         'is_admin' => false,
+        'voit_commissions' => false,
         'actif' => true,
     ];
 
@@ -55,6 +57,7 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'is_admin' => 'boolean',
+            'voit_commissions' => 'boolean',
             'actif' => 'boolean',
         ];
     }

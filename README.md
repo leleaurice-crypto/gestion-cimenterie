@@ -37,7 +37,9 @@ L'application permet de gérer les livraisons, les clients, les commandes, les p
 
 - Une ligne par bordereau du mois, au nom du client titulaire : contact, date, n° du B.L, tonnes, types,
   destination, prix, montant, n° du BV bancaire, mode d'achat
-- Prix cimenterie déduit des commandes : prix de vente − commission par sac
+- Prix cimenterie saisi dans le menu « Prix cimenterie » (par type, avec une date d'application) ;
+  à défaut, pour les anciens bordereaux, déduit des commandes
+- Jamais de commission dans le rapport (écran, Excel, impression)
 - N° du BV bancaire saisi sur chaque paiement
 - Aperçu à l'écran et fichier Excel (objectif mensuel et remarques facultatifs)
 
@@ -45,7 +47,8 @@ L'application permet de gérer les livraisons, les clients, les commandes, les p
 
 - Gestion du ciment CPJ 32.5 et CPJ 42.5
 - Calcul automatique du montant total
-- Calcul des commissions
+- Commission calculée automatiquement, par type : (prix de vente − prix cimenterie) × sacs.
+  Le prix cimenterie retenu est celui en vigueur à la date du bordereau ; le prix de vente ne peut pas être inférieur
 - Suivi du statut :
 
   - Payée
@@ -56,7 +59,7 @@ L'application permet de gérer les livraisons, les clients, les commandes, les p
 
 - Enregistrement des paiements clients
 - Suivi du reste à payer
-- Suivi des commissions prélevées
+- Commission prélevée saisie à chaque paiement (proposée au prorata du versement, modifiable)
 
 ## Gestion par période
 
@@ -82,9 +85,10 @@ La période active se change à tout moment depuis la barre supérieure. Une ann
 - Chargement des semis : types de ciment transportés et sacs par type ; une commande ne peut pas dépasser
   le stock restant du semi pour chaque type (les semis non renseignés sont signalés « À compléter »).
 - Montant banque = montant total − commissions (la commission revient au commercial).
-- Commissions masquées par défaut (écrans, export ; la commission par sac reste saisie dans la commande) : bouton cadenas de la barre supérieure,
-  confirmation du mot de passe, affichage pendant 5 minutes. Elles ne sont jamais imprimées.
-- Menu « Privés » (mot de passe exigé) : commission calculée (sacs × commission par sac), prélevée, reste et
+- Visibilité des commissions réglée par compte (case « Voit les commissions », menu « Comptes ») :
+  affichées sur le tableau de bord, les commandes, les paiements et l'export pour un compte qui les voit ;
+  invisibles partout pour un compte de démonstration. Jamais sur les reçus imprimés ni dans le rapport mensuel.
+- Menu « Privés » (mot de passe exigé, 5 minutes) : rapport des commissions — calculée, prélevée, reste et
   pourcentage, par commande ; derniers paiements : valider la part proposée ou saisir le montant prélevé, annuler.
 - Export CSV (Excel) des commandes de la période, impression d'une commande
 - Clients et semis protégés contre la suppression tant qu'ils ont des commandes (ou des bordereaux à leur nom)

@@ -59,6 +59,26 @@ export function initFormulaires() {
         afficherExcedent();
     }
 
+    // Commission prélevée : proposée au prorata du versement tant que l'utilisateur ne l'a pas saisie lui-même.
+    const champCommission = document.querySelector('input[data-commission-taux]');
+    const champMontant = document.getElementById('montant_paye');
+
+    if (champCommission && champMontant) {
+        let saisieManuelle = champCommission.value !== '';
+
+        const proposer = () => {
+            if (saisieManuelle) return;
+
+            const verse = Math.min(parseFloat(champMontant.value) || 0, parseFloat(champCommission.dataset.resteCommande) || 0);
+            const part = Math.round(verse * parseFloat(champCommission.dataset.commissionTaux));
+            champCommission.value = Math.max(0, Math.min(part, parseFloat(champCommission.dataset.commissionMax) || 0));
+        };
+
+        champCommission.addEventListener('input', () => { saisieManuelle = champCommission.value !== ''; });
+        champMontant.addEventListener('input', proposer);
+        proposer();
+    }
+
     document.querySelectorAll('[data-fill-target]').forEach((bouton) => {
         bouton.addEventListener('click', () => {
             const cible = document.getElementById(bouton.dataset.fillTarget);

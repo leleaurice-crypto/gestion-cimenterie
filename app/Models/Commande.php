@@ -22,10 +22,12 @@ class Commande extends Model
         'ciment32',
         'quantite32',
         'prix32',
+        'prix_cimenterie32',
 
         'ciment42',
         'quantite42',
         'prix42',
+        'prix_cimenterie42',
 
         'prix_commission',
 
@@ -69,23 +71,50 @@ class Commande extends Model
     /**
      * Calcule le montant total et la commission d'une commande.
      *
-     * Seules les quantités des types de ciment cochés sont prises en compte,
-     * pour le montant comme pour la commission.
+     * Seules les quantités des types de ciment cochés sont prises en compte.
+     * Commission par sac = prix de vente − prix cimenterie (prix_cimenterie32 / 42).
+     * Anciennes commandes sans prix cimenterie : commission par sac saisie (prix_commission).
      *
      * @return array{montant_total: float, commission_totale: float}
      */
     public static function calculerMontants(array $donnees): array
     {
-        $quantite32 = ! empty($donnees['ciment32']) ? (float) ($donnees['quantite32'] ?? 0) : 0;
-        $quantite42 = ! empty($donnees['ciment42']) ? (float) ($donnees['quantite42'] ?? 0) : 0;
+        $montant = 0;
+        $commission = 0;
 
-        $montant32 = $quantite32 * (float) ($donnees['prix32'] ?? 0);
-        $montant42 = $quantite42 * (float) ($donnees['prix42'] ?? 0);
+        foreach (['32', '42'] as $type) {
+            if (empty($donnees['ciment'.$type])) {
+                continue;
+            }
+
+            $quantite = (float) ($donnees['quantite'.$type] ?? 0);
+            $prix = (float) ($donnees['prix'.$type] ?? 0);
+            $prixCimenterie = $donnees['prix_cimenterie'.$type] ?? null;
+
+            $montant += $quantite * $prix;
+            $commission += $quantite * ($prixCimenterie !== null
+                ? $prix - (float) $prixCimenterie
+                : (float) ($donnees['prix_commission'] ?? 0));
+        }
 
         return [
-            'montant_total' => $montant32 + $montant42,
-            'commission_totale' => ($quantite32 + $quantite42) * (float) ($donnees['prix_commission'] ?? 0),
+            'montant_total' => $montant,
+            'commission_totale' => $commission,
         ];
+    }
+
+    /**
+     * Commission par sac d'un type ('32' ou '42') ; null si la commande n'a pas ce type.
+     */
+    public function commissionParSac(string $type): ?float
+    {
+        if (! $this->{'ciment'.$type}) {
+            return null;
+        }
+
+        return $this->{'prix_cimenterie'.$type} !== null
+            ? (float) $this->{'prix'.$type} - (float) $this->{'prix_cimenterie'.$type}
+            : (float) $this->prix_commission;
     }
 
     public function getQuantiteTotaleAttribute()

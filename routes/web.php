@@ -9,6 +9,7 @@ use App\Http\Controllers\CompteController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\PaiementController;
 use App\Http\Controllers\PeriodeController;
+use App\Http\Controllers\PrixCimenterieController;
 use App\Http\Controllers\ProfilController;
 use App\Http\Controllers\RapportController;
 use App\Http\Controllers\SemiController;
@@ -46,6 +47,11 @@ Route::middleware(['auth', 'actif'])->group(function () {
 
     // Clients : référentiel commun à toutes les périodes
     Route::resource('clients', ClientController::class);
+
+    // Prix cimenterie par type et date d'application (base du calcul des commissions)
+    Route::resource('prix-cimenterie', PrixCimenterieController::class)
+        ->only(['index', 'store', 'edit', 'update', 'destroy'])
+        ->parameters(['prix-cimenterie' => 'prixCimenterie']);
 
     // Avances de paiement (rattachées au client, toutes périodes confondues)
     Route::get('/avances', [AvanceController::class, 'index'])->name('avances.index');

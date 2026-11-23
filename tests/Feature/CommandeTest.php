@@ -25,7 +25,6 @@ class CommandeTest extends TestCase
             'ciment42' => '1',
             'quantite42' => 160,
             'prix42' => 4650,
-            'prix_commission' => 50,
         ], $surcharge);
     }
 
@@ -37,10 +36,14 @@ class CommandeTest extends TestCase
 
         $this->post('/commandes', $this->donnees($semi, $client))->assertRedirect();
 
-        // Même résultat que la commande n° 1 réelle : 500×3800 + 160×4650, commission 660×50
+        // 500×3800 + 160×4650 ; commission = (3800 − 3750)×500 + (4650 − 4550)×160 = 25 000 + 16 000
         $commande = Commande::sole();
         $this->assertEquals(2644000, $commande->montant_total);
-        $this->assertEquals(33000, $commande->commission_totale);
+        $this->assertEquals(41000, $commande->commission_totale);
+        $this->assertEquals(3750, $commande->prix_cimenterie32);
+        $this->assertEquals(4550, $commande->prix_cimenterie42);
+        $this->assertEquals(50, $commande->commissionParSac('32'));
+        $this->assertEquals(100, $commande->commissionParSac('42'));
         $this->assertTrue($commande->ciment32);
         $this->assertTrue($commande->ciment42);
     }
@@ -68,9 +71,8 @@ class CommandeTest extends TestCase
     {
         $this->connecteAvecPeriode();
 
-        // Champ présent mais vide (commissions affichées) : obligatoire.
-        $this->post('/commandes', ['prix_commission' => ''])
-            ->assertSessionHasErrors(['semi_id', 'client_id', 'prix_commission', 'ciment32']);
+        $this->post('/commandes', [])
+            ->assertSessionHasErrors(['semi_id', 'client_id', 'ciment32']);
 
         $this->assertDatabaseCount('commandes', 0);
     }
@@ -101,7 +103,7 @@ class CommandeTest extends TestCase
         $commande = Commande::factory()->for($semi)->create();
 
         $this->put("/commandes/{$commande->id}", $this->donnees($semi, $commande->client, [
-            'ciment42' => null, 'quantite32' => 200, 'prix32' => 3750, 'prix_commission' => 0,
+            'ciment42' => null, 'quantite32' => 200, 'prix32' => 3750,
         ]))->assertRedirect(route('commandes.show', $commande));
 
         $commande->refresh();
@@ -119,13 +121,13 @@ class CommandeTest extends TestCase
 
         // 80 × 3750 = 300 000 < 400 000 déjà payés : refusé, la commande reste inchangée.
         $this->put("/commandes/{$commande->id}", $this->donnees($semi, $commande->client, [
-            'ciment42' => null, 'quantite32' => 80, 'prix32' => 3750, 'prix_commission' => 0,
+            'ciment42' => null, 'quantite32' => 80, 'prix32' => 3750,
         ]))->assertSessionHasErrors('montant_total');
         $this->assertEquals(500000, $commande->fresh()->montant_total);
 
         // 120 × 3750 = 450 000 ≥ 400 000 : accepté.
         $this->put("/commandes/{$commande->id}", $this->donnees($semi, $commande->client, [
-            'ciment42' => null, 'quantite32' => 120, 'prix32' => 3750, 'prix_commission' => 0,
+            'ciment42' => null, 'quantite32' => 120, 'prix32' => 3750,
         ]))->assertSessionHasNoErrors();
         $this->assertEquals(450000, $commande->fresh()->montant_total);
     }

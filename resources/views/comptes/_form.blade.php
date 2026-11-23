@@ -39,6 +39,14 @@
                         </div>
                     @endif
 
+                    <div class="form-check form-switch mb-3">
+                        <input class="form-check-input" type="checkbox" role="switch" id="voit_commissions" name="voit_commissions" value="1"
+                               @checked(old('voit_commissions', $compte->voit_commissions))>
+                        <label class="form-check-label" for="voit_commissions">Voit les commissions
+                            <span class="text-secondary small d-block">Décoché : aucune commission n'apparaît sur ses écrans (compte de démonstration, par exemple).</span>
+                        </label>
+                    </div>
+
                     <div class="d-flex flex-wrap gap-2 pt-2">
                         <button type="submit" class="btn btn-primary">
                             <i class="bi bi-check-lg me-1" aria-hidden="true"></i> {{ $compte->exists ? 'Enregistrer les modifications' : 'Créer le compte' }}
