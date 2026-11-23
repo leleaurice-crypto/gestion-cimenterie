@@ -21,7 +21,10 @@ class PeriodeController extends Controller
         $anneeSuivante = ($periodes->keys()->max() ?? now()->year - 1) + 1;
         $periodeActive = Periode::find(session('periode_id'));
 
-        return view('periodes.index', compact('periodes', 'anneeSuivante', 'periodeActive'));
+        // Mois clôturés du commercial connecté (cadenas sur la tuile).
+        $clotures = \App\Models\Cloture::where('statut', \App\Models\Cloture::CLOTUREE)->pluck('periode_id')->flip();
+
+        return view('periodes.index', compact('periodes', 'anneeSuivante', 'periodeActive', 'clotures'));
     }
 
     public function choisir(Request $request)

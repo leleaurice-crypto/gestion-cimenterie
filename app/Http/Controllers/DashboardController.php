@@ -5,12 +5,18 @@ namespace App\Http\Controllers;
 use App\Models\Commande;
 use App\Models\Paiement;
 use App\Models\Semi;
+use App\Services\ClotureService;
 
 class DashboardController extends Controller
 {
-    public function index()
+    public function index(ClotureService $clotures)
     {
         $periode = $this->periodeCourante();
+
+        // Clôture du mois : conditions remplies ou non, état (clôturé, rouvert)
+        $bilanCloture = $clotures->bilan($periode);
+        $cloture = $clotures->cloture($periode);
+        $moisCloture = $clotures->estCloturee($periode);
 
         $semis = Semi::where('periode_id', $periode->id)
             ->orderBy('numero')
@@ -92,6 +98,9 @@ class DashboardController extends Controller
 
         return view('dashboard', compact(
             'periode',
+            'bilanCloture',
+            'cloture',
+            'moisCloture',
             'nombreSemis',
             'nombreCommandes',
             'nombreClients',

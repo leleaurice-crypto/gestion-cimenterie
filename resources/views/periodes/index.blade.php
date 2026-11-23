@@ -36,6 +36,9 @@
                                 @if($periode->estMoisCourant())
                                     <span class="text-warning fw-semibold">Mois en cours · </span>
                                 @endif
+                                @if($clotures->has($periode->id))
+                                    <span class="text-secondary fw-semibold"><i class="bi bi-lock-fill" aria-hidden="true"></i> Clôturé · </span>
+                                @endif
                                 {{ $periode->semis_count }} semi{{ $periode->semis_count > 1 ? 's' : '' }}
                             </div>
                         </button>

@@ -3,6 +3,7 @@
 use App\Http\Controllers\Auth\ConnexionController;
 use App\Http\Controllers\AvanceController;
 use App\Http\Controllers\ClientController;
+use App\Http\Controllers\ClotureController;
 use App\Http\Controllers\CommandeController;
 use App\Http\Controllers\CommissionController;
 use App\Http\Controllers\CompteController;
@@ -46,6 +47,11 @@ Route::middleware(['auth', 'actif'])->group(function () {
     Route::get('/periodes', [PeriodeController::class, 'index'])->name('periodes.index');
     Route::post('/periodes/choisir', [PeriodeController::class, 'choisir'])->name('periodes.choisir');
     Route::post('/periodes', [PeriodeController::class, 'store'])->name('periodes.store');
+
+    // Clôture : réouverture par l'administrateur (mot de passe), nouvelle clôture d'un mois rouvert
+    Route::post('/periodes/{periode}/rouvrir', [ClotureController::class, 'rouvrir'])
+        ->middleware(['admin', 'throttle:5,1'])->name('periodes.rouvrir');
+    Route::post('/periodes/{periode}/cloturer', [ClotureController::class, 'cloturer'])->name('periodes.cloturer');
 
     // Clients : référentiel commun à toutes les périodes
     Route::resource('clients', ClientController::class);

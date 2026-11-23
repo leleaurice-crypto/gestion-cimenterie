@@ -12,11 +12,66 @@
 @endphp
 
 <x-page-header titre="Tableau de bord" :sous-titre="'Situation commerciale de '.$periode->libelle">
-    <x-slot:actions>
-        <a href="{{ route('semis.create') }}" class="btn btn-light"><i class="bi bi-truck me-1" aria-hidden="true"></i> Nouveau semi</a>
-        <a href="{{ route('commandes.create') }}" class="btn btn-primary"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i> Nouvelle commande</a>
-    </x-slot:actions>
+    @unless($moisCloture)
+        <x-slot:actions>
+            <a href="{{ route('semis.create') }}" class="btn btn-light"><i class="bi bi-truck me-1" aria-hidden="true"></i> Nouveau semi</a>
+            <a href="{{ route('commandes.create') }}" class="btn btn-primary"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i> Nouvelle commande</a>
+        </x-slot:actions>
+    @endunless
 </x-page-header>
+
+{{-- Clôture du mois : automatique quand le mois est terminé, tout encaissé et toutes les commissions prélevées --}}
+@if($bilanCloture['commandes'] > 0)
+    @php
+        $criteres = [
+            ['ok' => $bilanCloture['termine'], 'texte' => $bilanCloture['termine'] ? 'Mois terminé' : 'Mois en cours'],
+            ['ok' => $bilanCloture['recouvrement'] >= 100 && $bilanCloture['encaisse'] >= $bilanCloture['chiffre_affaires'],
+             'texte' => 'Encaissé : '.$bilanCloture['recouvrement'].' % du chiffre d\'affaires'],
+        ];
+        if (commissions_affichees()) {
+            $criteres[] = ['ok' => $bilanCloture['prelevee'] >= $bilanCloture['commission'], 'texte' => 'Commissions prélevées : '.$bilanCloture['taux_commission'].' %'];
+        }
+    @endphp
+    <div class="card mb-4 no-print">
+        <div class="card-body d-flex flex-wrap align-items-center gap-3">
+            <div class="fw-semibold">
+                <i class="bi {{ $moisCloture ? 'bi-lock-fill' : 'bi-unlock' }} me-1" aria-hidden="true"></i>
+                @if($moisCloture)
+                    Mois clôturé
+                @elseif($cloture?->statut === \App\Models\Cloture::ROUVERTE)
+                    Mois rouvert le {{ $cloture->rouverte_le?->format('d/m/Y') }}
+                @else
+                    Clôture automatique
+                @endif
+            </div>
+            @foreach($criteres as $critere)
+                <span class="small {{ $critere['ok'] ? 'text-success' : 'text-secondary' }}">
+                    <i class="bi {{ $critere['ok'] ? 'bi-check-circle-fill' : 'bi-circle' }}" aria-hidden="true"></i> {{ $critere['texte'] }}
+                </span>
+            @endforeach
+
+            <div class="ms-auto">
+                @if($moisCloture && auth()->user()->is_admin)
+                    <form method="POST" action="{{ route('periodes.rouvrir', $periode) }}" class="d-flex gap-2 align-items-center">
+                        @csrf
+                        <label for="password-rouvrir" class="visually-hidden">Mot de passe</label>
+                        <input type="password" id="password-rouvrir" name="password" class="form-control form-control-sm @error('password') is-invalid @enderror"
+                               placeholder="Mot de passe" autocomplete="current-password" required style="max-width:12rem">
+                        <button type="submit" class="btn btn-sm btn-outline-danger text-nowrap"><i class="bi bi-unlock me-1" aria-hidden="true"></i> Rouvrir le mois</button>
+                    </form>
+                    @error('password')<div class="small text-danger mt-1">{{ $message }}</div>@enderror
+                @elseif($cloture?->statut === \App\Models\Cloture::ROUVERTE)
+                    <form method="POST" action="{{ route('periodes.cloturer', $periode) }}">
+                        @csrf
+                        <button type="submit" class="btn btn-sm btn-outline-secondary" @disabled(! $bilanCloture['conditions_remplies'])>
+                            <i class="bi bi-lock me-1" aria-hidden="true"></i> Clôturer de nouveau
+                        </button>
+                    </form>
+                @endif
+            </div>
+        </div>
+    </div>
+@endif
 
 @if($nombreSemis === 0 && $nombreCommandes === 0)
     <div class="card">

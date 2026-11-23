@@ -18,7 +18,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // Un seul service de clôture par requête (les clôtures lues sont gardées en mémoire).
+        $this->app->scoped(\App\Services\ClotureService::class);
     }
 
     /**
@@ -70,6 +71,10 @@ class AppServiceProvider extends ServiceProvider
 
             $view->with([
                 'periodeCourante' => $periodeCourante,
+                // Mois clôturé : bandeau « consultation seule »
+                'clotureCourante' => $periodeCourante && auth()->check()
+                    ? app(\App\Services\ClotureService::class)->cloture($periodeCourante)
+                    : null,
                 'periodesSelecteur' => Periode::orderByDesc('annee')->orderByDesc('mois')->get(),
                 'notifications' => $notifications,
             ]);
