@@ -44,45 +44,84 @@ class PaiementController extends Controller
 
         $commande->load(['client', 'semi', 'paiements']);
 
-        return view('paiements.create', compact('commande'));
+        // Dette du client sur ses autres commandes : le surplus d'un versement les paiera.
+        $autresDettes = (float) Commande::where('client_id', $commande->client_id)
+            ->whereKeyNot($commande->id)
+            ->with('paiements')
+            ->get()
+            ->sum(fn (Commande $c) => max(0, (float) $c->reste_a_payer));
+
+        return view('paiements.create', compact('commande', 'autresDettes'));
     }
 
     public function store(PaiementRequest $request, Commande $commande)
     {
         $this->verifierPeriode($commande->semi->periode_id);
 
-        $excedent = DB::transaction(function () use ($request, $commande) {
+        [$repartition, $avance] = DB::transaction(function () use ($request, $commande) {
             // Verrouille la commande pour éviter deux paiements simultanés qui dépasseraient le reste.
             $commande = Commande::lockForUpdate()->findOrFail($commande->id);
 
-            // Le montant n'est pas plafonné : l'excédent devient une avance du client.
+            // Le montant n'est pas plafonné : le surplus paie les autres commandes du client, puis devient une avance.
             $this->verifierPlafonds($request, null, $commande->reste_commission);
 
             $verse = round((float) $request->montant_paye, 2);
             $reste = max(0, round((float) $commande->reste_a_payer, 2));
             $pourCommande = min($verse, $reste);
-            $excedent = round($verse - $pourCommande, 2);
+            $surplus = round($verse - $pourCommande, 2);
 
             if ($pourCommande > 0 || (float) $request->commission_prelevee > 0) {
                 $commande->paiements()->create(['montant_paye' => $pourCommande] + $request->validated());
             }
 
-            if ($excedent > 0) {
+            // Surplus : commandes impayées suivantes du même client, de la plus ancienne à la plus récente
+            // (date du bordereau). Même date et même n° de BV ; commission prélevée à 0.
+            $repartition = [];
+
+            if ($surplus > 0) {
+                foreach ($this->commandesImpayeesDuClient($commande) as $suivante) {
+                    $montant = min($surplus, round((float) $suivante->reste_a_payer, 2));
+
+                    $suivante->paiements()->create([
+                        'montant_paye' => $montant,
+                        'commission_prelevee' => 0,
+                        'numero_bv' => $request->numero_bv,
+                        'date_paiement' => $request->date_paiement,
+                        'observation' => 'Surplus du versement du '.\Illuminate\Support\Carbon::parse($request->date_paiement)->format('d/m/Y')
+                            .' sur la commande n° '.$commande->id.($request->numero_bv ? ' (BV '.$request->numero_bv.')' : ''),
+                    ]);
+
+                    $repartition[$suivante->id] = $montant;
+                    $surplus = round($surplus - $montant, 2);
+
+                    if ($surplus <= 0) {
+                        break;
+                    }
+                }
+            }
+
+            // Plus aucune commande impayée : le reste devient une avance du client.
+            if ($surplus > 0) {
                 $commande->client->avances()->create([
-                    'montant' => $excedent,
+                    'montant' => $surplus,
                     'date_avance' => $request->date_paiement,
                     'observation' => trim('Excédent du paiement sur la commande n° '.$commande->id.'. '.$request->observation),
                 ]);
             }
 
-            return $excedent;
+            return [$repartition, $surplus];
         });
 
         $message = 'Le paiement a été enregistré.';
 
-        if ($excedent > 0) {
-            $message = 'La commande est soldée. L\'excédent de '.format_fcfa($excedent)
-                .' a été enregistré comme avance du client ; il sera prélevé sur sa prochaine commande.';
+        if ($repartition || $avance > 0) {
+            $parties = collect($repartition)->map(fn ($montant, $id) => format_fcfa($montant).' sur la commande n° '.$id)->values();
+
+            if ($avance > 0) {
+                $parties->push(format_fcfa($avance).' enregistrés comme avance du client (prélevés sur sa prochaine commande)');
+            }
+
+            $message = 'La commande est soldée. Surplus : '.$parties->implode(' ; ').'.';
         }
 
         return redirect()
@@ -142,6 +181,23 @@ class PaiementController extends Controller
             ->with('success', $paiement->avance_id
                 ? 'Le paiement a été supprimé ; son montant est de nouveau disponible sur l\'avance du client.'
                 : 'Le paiement a été supprimé.');
+    }
+
+    /**
+     * Autres commandes impayées du client (tous mois confondus), de la plus ancienne à la plus récente.
+     *
+     * @return \Illuminate\Support\Collection<int, Commande>
+     */
+    private function commandesImpayeesDuClient(Commande $commande)
+    {
+        return Commande::where('client_id', $commande->client_id)
+            ->whereKeyNot($commande->id)
+            ->with(['semi', 'paiements'])
+            ->lockForUpdate()
+            ->get()
+            ->filter(fn (Commande $c) => round((float) $c->reste_a_payer, 2) > 0)
+            ->sortBy(fn (Commande $c) => [($c->semi->date_livraison ?? $c->created_at)->format('Y-m-d'), $c->id])
+            ->values();
     }
 
     /**

@@ -47,11 +47,20 @@ export function initFormulaires() {
     if (indicationExcedent && champVerse) {
         const fcfa = (n) => `${new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 }).format(n)} FCFA`;
 
+        // Le surplus paie d'abord les autres commandes impayées du client, puis devient une avance.
         const afficherExcedent = () => {
             const excedent = (parseFloat(champVerse.value) || 0) - parseFloat(champVerse.dataset.reste);
+            const autresDettes = parseFloat(champVerse.dataset.autresDettes) || 0;
+            const pourAutres = Math.min(Math.max(excedent, 0), autresDettes);
+            const avance = excedent - pourAutres;
+            const parties = [];
+
+            if (pourAutres > 0) parties.push(`${fcfa(pourAutres)} paieront ses autres commandes impayées (les plus anciennes d'abord)`);
+            if (avance > 0) parties.push(`${fcfa(avance)} seront enregistrés comme avance du client`);
+
             indicationExcedent.hidden = excedent <= 0;
             indicationExcedent.querySelector('span').textContent = excedent > 0
-                ? `La commande sera soldée et ${fcfa(excedent)} seront enregistrés comme avance du client.`
+                ? `La commande sera soldée : ${parties.join(' et ')}.`
                 : '';
         };
 

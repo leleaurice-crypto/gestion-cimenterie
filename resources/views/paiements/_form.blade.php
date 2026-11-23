@@ -25,7 +25,8 @@
                                 <x-form.input name="montant_paye" label="Montant versé" type="number" min="0" step="any" inputmode="decimal"
                                               required :value="$paiement->montant_paye" suffixe="FCFA" autofocus
                                               data-reste="{{ (float) $resteDisponible }}"
-                                              :aide="'Reste à payer : '.format_fcfa($resteDisponible).'. Si le client verse plus, l\'excédent est enregistré comme avance.'" />
+                                              data-autres-dettes="{{ (float) ($autresDettes ?? 0) }}"
+                                              :aide="'Reste à payer : '.format_fcfa($resteDisponible).'. Si le client verse plus, le surplus paie ses autres commandes impayées, puis devient une avance.'" />
                                 <div class="alert alert-teal py-2 small d-flex gap-2" role="status" hidden data-excedent-hint>
                                     <i class="bi bi-piggy-bank" aria-hidden="true"></i><span></span>
                                 </div>
