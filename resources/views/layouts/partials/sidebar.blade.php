@@ -22,6 +22,7 @@
     // Administrateur : gestion des comptes des commerciaux
     if (auth()->user()?->is_admin) {
         $liensReferentiel[] = ['route' => 'comptes.index', 'actif' => 'comptes.*', 'icone' => 'bi-person-badge', 'libelle' => 'Comptes', 'couleur' => '#94a3b8'];
+        $liensReferentiel[] = ['route' => 'sauvegardes.index', 'actif' => 'sauvegardes.*', 'icone' => 'bi-archive', 'libelle' => 'Sauvegardes', 'couleur' => '#60a5fa'];
     }
 @endphp
 

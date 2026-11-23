@@ -20,6 +20,11 @@ class VerifierPeriode
         session(['periode_id' => $periode->id]);
         $request->attributes->set('periodeCourante', $periode);
 
+        // Sauvegarde automatique du mois (une fois par mois, dès que l'administrateur utilise l'application).
+        if ($request->user()?->is_admin) {
+            app(\App\Services\Sauvegarde::class)->mensuelle();
+        }
+
         // Clôture automatique des mois terminés et soldés ; un mois clôturé est en consultation seule.
         $clotures = app(ClotureService::class);
         $clotures->cloturerLesMoisTermines();

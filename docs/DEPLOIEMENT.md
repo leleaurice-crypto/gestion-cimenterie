@@ -96,3 +96,16 @@ Le script garde votre configuration et vos données ; il applique seulement les 
 alwaysdata sauvegarde automatiquement fichiers et bases. Pour garder aussi une copie chez vous,
 sur le serveur : `mysqldump -h mysql-MONCOMPTE.alwaysdata.net -u MONCOMPTE -p MONCOMPTE_cimenterie > sauvegarde.sql`,
 puis sur le PC : `scp MONCOMPTE@ssh-MONCOMPTE.alwaysdata.net:sauvegarde.sql .`
+
+### Sauvegarde Excel mensuelle (dans l'application)
+
+Chaque mois, l'application crée une sauvegarde Excel de toutes les données (menu **Sauvegardes**,
+réservé à l'administrateur) : elle se fait dès que l'administrateur ouvre l'application dans le mois.
+Pour qu'elle se fasse même si personne ne se connecte, ajoutez une tâche planifiée dans alwaysdata
+(**Avancé › Tâches planifiées**, type « Commande », le 1er de chaque mois) :
+
+```
+cd ~/cimenterie && php artisan sauvegarde:mensuelle
+```
+
+Téléchargez la sauvegarde de chaque mois et gardez-la sur votre PC ou une clé USB.

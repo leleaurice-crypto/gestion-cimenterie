@@ -81,7 +81,13 @@ La période active se change à tout moment depuis la barre supérieure. Une ann
 - Avances de paiement : un versement est enregistré sur le client, puis prélevé automatiquement
   (les plus anciennes d'abord) à la création de ses commandes, ou à la demande sur une commande existante.
   Chaque prélèvement est un paiement de la commande lié à l'avance ; le supprimer rend le montant à l'avance.
-- Versement supérieur à la dette : la part nécessaire solde la commande, l'excédent devient une avance du client.
+- Versement supérieur à la dette : la part nécessaire solde la commande, le surplus paie les autres commandes
+  impayées du client (les plus anciennes d'abord, même date et même n° de BV, commission à 0), puis le reste
+  devient une avance du client.
+- Clôture automatique d'un mois quand il est terminé, tout encaissé (chiffre d'affaires = montant encaissé) et
+  toutes les commissions prélevées : consultation seule. L'administrateur peut le rouvrir avec son mot de passe.
+- L'application s'ouvre sur le tableau de bord du mois actif (le mois en cours si aucun n'est choisi).
+- Sauvegarde Excel mensuelle automatique de toutes les données (menu « Sauvegardes », administrateur).
 - Chargement des semis : types de ciment transportés et sacs par type ; une commande ne peut pas dépasser
   le stock restant du semi pour chaque type (les semis non renseignés sont signalés « À compléter »).
 - Montant banque = montant total − commissions (la commission revient au commercial).

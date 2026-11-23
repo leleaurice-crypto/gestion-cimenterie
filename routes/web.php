@@ -13,6 +13,7 @@ use App\Http\Controllers\PeriodeController;
 use App\Http\Controllers\PrixCimenterieController;
 use App\Http\Controllers\ProfilController;
 use App\Http\Controllers\RapportController;
+use App\Http\Controllers\SauvegardeController;
 use App\Http\Controllers\SemiController;
 use App\Http\Controllers\SuiviCommissionController;
 use Illuminate\Support\Facades\Route;
@@ -30,6 +31,13 @@ Route::middleware(['auth', 'actif'])->group(function () {
     Route::resource('comptes', CompteController::class)
         ->only(['index', 'create', 'store', 'edit', 'update'])
         ->middleware('admin');
+
+    // Sauvegardes Excel de toutes les données (administrateur uniquement)
+    Route::middleware('admin')->group(function () {
+        Route::get('/sauvegardes', [SauvegardeController::class, 'index'])->name('sauvegardes.index');
+        Route::post('/sauvegardes', [SauvegardeController::class, 'store'])->name('sauvegardes.store');
+        Route::get('/sauvegardes/{nom}', [SauvegardeController::class, 'show'])->name('sauvegardes.show');
+    });
 
     // Profil
     Route::get('/profil', [ProfilController::class, 'edit'])->name('profil.edit');

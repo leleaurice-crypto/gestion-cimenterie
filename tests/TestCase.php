@@ -12,6 +12,14 @@ abstract class TestCase extends BaseTestCase
 {
     protected Periode $periode;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // Les sauvegardes créées pendant les tests ne vont jamais dans le vrai dossier.
+        \Illuminate\Support\Facades\Storage::fake('local');
+    }
+
     /**
      * Connecte un utilisateur et sélectionne une période de travail.
      */
