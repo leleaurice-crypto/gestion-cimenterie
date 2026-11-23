@@ -55,8 +55,32 @@ class CommandeRequest extends FormulaireRequest
                 }
 
                 $this->verifierChargementDuSemi($validator);
+                $this->verifierMontantDejaPaye($validator);
             },
         ];
+    }
+
+    /**
+     * En modification : le nouveau montant ne peut pas être inférieur à ce que le client a déjà payé.
+     */
+    private function verifierMontantDejaPaye(Validator $validator): void
+    {
+        $commande = $this->route('commande');
+
+        if (! $commande instanceof Commande || $validator->errors()->isNotEmpty()) {
+            return;
+        }
+
+        $dejaPaye = round((float) $commande->paiements()->sum('montant_paye'), 2);
+        $nouveauMontant = round(Commande::calculerMontants($this->all())['montant_total'], 2);
+
+        if ($nouveauMontant < $dejaPaye) {
+            $validator->errors()->add(
+                'montant_total',
+                'Le nouveau montant ('.format_fcfa($nouveauMontant).') est inférieur à ce que le client a déjà payé ('
+                .format_fcfa($dejaPaye).'). Modifiez ou supprimez d\'abord ses paiements.'
+            );
+        }
     }
 
     /**

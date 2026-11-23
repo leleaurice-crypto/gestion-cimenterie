@@ -109,6 +109,27 @@ class CommandeTest extends TestCase
         $this->assertEquals(0, $commande->commission_totale);
     }
 
+    public function test_modification_sous_le_montant_deja_paye_refusee(): void
+    {
+        $this->connecteAvecPeriode();
+        $semi = Semi::factory()->for($this->periode)->create();
+        $commande = Commande::factory()->for($semi)->create();
+        $commande->update(['montant_total' => 500000]);
+        Paiement::factory()->for($commande)->create(['montant_paye' => 400000, 'commission_prelevee' => 0]);
+
+        // 80 × 3750 = 300 000 < 400 000 déjà payés : refusé, la commande reste inchangée.
+        $this->put("/commandes/{$commande->id}", $this->donnees($semi, $commande->client, [
+            'ciment42' => null, 'quantite32' => 80, 'prix32' => 3750, 'prix_commission' => 0,
+        ]))->assertSessionHasErrors('montant_total');
+        $this->assertEquals(500000, $commande->fresh()->montant_total);
+
+        // 120 × 3750 = 450 000 ≥ 400 000 : accepté.
+        $this->put("/commandes/{$commande->id}", $this->donnees($semi, $commande->client, [
+            'ciment42' => null, 'quantite32' => 120, 'prix32' => 3750, 'prix_commission' => 0,
+        ]))->assertSessionHasNoErrors();
+        $this->assertEquals(450000, $commande->fresh()->montant_total);
+    }
+
     public function test_modification_interdite_hors_periode(): void
     {
         $this->connecteAvecPeriode();
