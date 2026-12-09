@@ -1,57 +1,65 @@
 # Gestion Cimenterie
 
-## Description
+> Application web de suivi commercial pour un commercial en distribution de ciment : chiffre d'affaires, encaissements, créances, commissions et livraisons, mois par mois.
 
-Gestion Cimenterie est une application web développée avec Laravel permettant le suivi commercial d'une activité de distribution de ciment.
+![Tableau de bord](docs/captures/tableau-de-bord.png)
 
-L'application permet de gérer les livraisons, les clients, les commandes, les paiements et les commissions avec une organisation par période mensuelle.
+## Le problème
 
----
+Un commercial de cimenterie suit chaque mois des dizaines de commandes, de camions (semi-remorques) et de paiements clients. Sur papier ou sur tableur, il est difficile de savoir rapidement **combien a été vendu, combien a été encaissé, qui doit encore payer et quelle commission revient au commercial**.
 
-## Objectifs
+## La solution
 
-- Centraliser la gestion commerciale
-- Suivre les livraisons de ciment
-- Contrôler les paiements clients
-- Suivre les créances
-- Calculer automatiquement les commissions
-- Analyser l'activité mois par mois
+Gestion Cimenterie centralise toute l'activité et la présente dans un **tableau de bord par période mensuelle** :
 
----
+- chiffre d'affaires, montant encaissé, reste à payer et montant en banque ;
+- commissions totales, prélevées et restantes ;
+- activité du mois : semis, commandes, clients servis, sacs vendus par type de ciment (CPJ 32.5 et CPJ 42.5) ;
+- encaissement par semi, statut des paiements (payées, partielles, impayées) et suivi des livraisons ;
+- clôture automatique du mois.
 
-# Fonctionnalités
+![Encaissements et statut des paiements](docs/captures/encaissements.png)
 
-## Gestion des clients
+## Fonctionnalités
 
-- Ajout des clients
-- Modification des informations clients
-- Consultation des historiques de commandes
+| Module | Ce qu'il permet |
+|---|---|
+| **Périodes** | Travailler mois par mois ; chaque donnée est rattachée à une période active |
+| **Clients** | Ajouter, modifier et consulter les clients et leur historique de commandes |
+| **Semis** | Enregistrer les camions / semi-remorques, leur date de livraison et leurs commandes |
+| **Commandes** | Ciment CPJ 32.5 et CPJ 42.5, calcul automatique du montant et de la commission, statut payée / partielle / impayée |
+| **Paiements** | Enregistrer les paiements clients et suivre le reste à payer |
+| **Tableau de bord** | Indicateurs et graphiques de la période |
 
-## Gestion des semis
+## Technologies
 
-- Enregistrement des camions/semi-remorques
-- Attribution d'une période
-- Suivi des commandes liées à chaque semi
+- **Back-end** : PHP 8.2, Laravel 12 (MVC, Eloquent, migrations, middleware de période)
+- **Front-end** : Blade, Tailwind CSS 4, Vite
+- **Base de données** : SQLite (configurable vers MySQL)
 
-## Gestion des commandes
+## Installation locale
 
-- Gestion du ciment CPJ 32.5 et CPJ 42.5
-- Calcul automatique du montant total
-- Calcul des commissions
-- Suivi du statut :
+```bash
+git clone https://github.com/leleaurice-crypto/gestion-cimenterie.git
+cd gestion-cimenterie
+composer install
+npm install
+cp .env.example .env
+php artisan key:generate
+touch database/database.sqlite
+php artisan migrate --seed
+npm run build
+php artisan serve
+```
 
-  - Payée
-  - Partielle
-  - Impayée
+Puis ouvrir http://localhost:8000.
 
-## Gestion des paiements
+## Comment ce projet a été construit
 
-- Enregistrement des paiements clients
-- Suivi du reste à payer
-- Suivi des commissions prélevées
+J'ai conçu cette application pour répondre à un besoin réel de suivi commercial, en m'appuyant sur des outils d'**intelligence artificielle générative** pour accélérer le développement. Ce projet fait partie de ma démarche : apprendre à concevoir des **agents IA** capables d'automatiser ce type de tâches pour les entreprises (par exemple, générer automatiquement le rapport mensuel ou relancer les clients avec impayés).
 
-## Gestion par période
+Les captures d'écran ont été recadrées pour ne pas montrer de données de clients.
 
-L'application fonctionne avec une organisation mensuelle.
+## Auteur
 
-Chaque période contient :
+**Aurice LELE MEKONGUET**, informaticien, titulaire d'un BTS en Génie logiciel. [Profil GitHub](https://github.com/leleaurice-crypto) · [leleaurice@gmail.com](mailto:leleaurice@gmail.com)
