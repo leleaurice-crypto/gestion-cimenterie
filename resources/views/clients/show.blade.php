@@ -21,6 +21,11 @@
                 <div class="small text-secondary mb-1">Coordonnées</div>
                 <div class="mb-2"><i class="bi bi-telephone me-2 text-secondary" aria-hidden="true"></i><a href="tel:{{ $client->telephone }}">{{ $client->telephone }}</a></div>
                 <div><i class="bi bi-geo-alt me-2 text-secondary" aria-hidden="true"></i>{{ $client->quartier }}</div>
+                <div class="small text-secondary mt-3 mb-1">Prix de vente</div>
+                <div class="d-flex flex-wrap gap-3">
+                    <span><span class="badge-ciment ciment-32">32.5</span> {{ $client->prix32 !== null ? format_fcfa($client->prix32) : '—' }}</span>
+                    <span><span class="badge-ciment ciment-42">42.5</span> {{ $client->prix42 !== null ? format_fcfa($client->prix42) : '—' }}</span>
+                </div>
                 <div class="small text-secondary mt-3">Client depuis le {{ $client->created_at?->format('d/m/Y') }}</div>
             </div>
         </div>

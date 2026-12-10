@@ -21,6 +21,21 @@
                         </div>
                     </div>
 
+                    <div class="row">
+                        <div class="col-md-6">
+                            <x-form.input name="prix32" label="Prix de vente CPJ 32.5" type="number" min="0" step="any" inputmode="decimal"
+                                          :value="$client->prix32" suffixe="FCFA / sac" />
+                        </div>
+                        <div class="col-md-6">
+                            <x-form.input name="prix42" label="Prix de vente CPJ 42.5" type="number" min="0" step="any" inputmode="decimal"
+                                          :value="$client->prix42" suffixe="FCFA / sac" />
+                        </div>
+                    </div>
+                    <p class="small text-secondary mt-n2">
+                        <i class="bi bi-info-circle" aria-hidden="true"></i>
+                        Repris automatiquement sur les nouvelles commandes du client (modifiable sur une commande). Changer ce prix ne modifie pas les commandes déjà enregistrées.
+                    </p>
+
                     <div class="d-flex flex-wrap gap-2 pt-2">
                         <button type="submit" class="btn btn-primary">
                             <i class="bi bi-check-lg me-1" aria-hidden="true"></i> {{ $client->exists ? 'Enregistrer les modifications' : 'Enregistrer le client' }}

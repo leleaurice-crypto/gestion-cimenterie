@@ -6,7 +6,8 @@
 
 <x-form.errors />
 
-<form method="POST" action="{{ $action }}" data-commande-form novalidate data-stocks='@json($stocks)'>
+<form method="POST" action="{{ $action }}" data-commande-form novalidate data-stocks='@json($stocks)'
+      data-prix-clients='@json($clients->mapWithKeys(fn ($c) => [$c->id => ['32' => $c->prix32, '42' => $c->prix42]]))'>
     @csrf
     @if($commande->exists) @method('PUT') @endif
 
@@ -80,7 +81,8 @@
                                                       :value="$commande->{'quantite'.$type}" suffixe="sacs" />
                                         <div data-stock="{{ $type }}" aria-live="polite" style="margin-top:-.5rem" class="mb-2"></div>
                                         <x-form.input :name="'prix'.$type" label="Prix de vente" type="number" min="0" step="any" inputmode="decimal"
-                                                      :value="$commande->{'prix'.$type}" suffixe="FCFA / sac" />
+                                                      :value="$commande->{'prix'.$type}" suffixe="FCFA / sac"
+                                                      aide="Repris du prix du client ; modifiable pour cette commande." />
                                         @commissions
                                             {{-- Prix cimenterie à la date du bordereau et commission par sac, en direct --}}
                                             <div data-tarif="{{ $type }}" aria-live="polite" style="margin-top:-.5rem" class="small mb-2"></div>

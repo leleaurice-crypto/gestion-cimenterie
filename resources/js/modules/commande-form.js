@@ -122,6 +122,40 @@ export function initCommandeForm() {
         afficherStock();
     }
 
+    // Prix de vente du client choisi : repris dans la commande, sans écraser un prix tapé à la main.
+    const prixClients = JSON.parse(form.dataset.prixClients || '{}');
+    const choixClient = form.querySelector('#client_id');
+
+    if (choixClient) {
+        const dernierPrixRepris = {};
+
+        choixClient.addEventListener('change', () => {
+            const prix = prixClients[choixClient.value] || {};
+
+            types.forEach((type) => {
+                const champ = form.querySelector(`#prix${type}`);
+                const valeur = prix[type];
+                const tapeALaMain = champ.value !== '' && champ.value !== dernierPrixRepris[type];
+
+                if (valeur === null || valeur === undefined || tapeALaMain) return;
+
+                champ.value = String(valeur);
+                dernierPrixRepris[type] = champ.value;
+            });
+
+            recalculer();
+        });
+
+        // Prix déjà présents au chargement (client choisi d'avance) : considérés comme repris.
+        types.forEach((type) => {
+            const champ = form.querySelector(`#prix${type}`);
+            const valeur = (prixClients[choixClient.value] || {})[type];
+            if (valeur !== null && valeur !== undefined && champ.value !== '' && parseFloat(champ.value) === valeur) {
+                dernierPrixRepris[type] = champ.value;
+            }
+        });
+    }
+
     // Avance disponible du client choisi : elle sera prélevée automatiquement à l'enregistrement.
     const indication = form.querySelector('[data-avance-hint]');
     const selectClient = form.querySelector('#client_id');

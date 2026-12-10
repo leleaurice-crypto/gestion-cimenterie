@@ -13,8 +13,19 @@ class Client extends Model
     protected $fillable = [
         'nom',
         'telephone',
-        'quartier'
+        'quartier',
+        // Prix de vente attribués au client, repris automatiquement sur ses commandes.
+        'prix32',
+        'prix42',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'prix32' => 'float',
+            'prix42' => 'float',
+        ];
+    }
 
     public function commandes()
     {

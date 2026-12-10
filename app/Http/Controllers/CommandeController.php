@@ -44,9 +44,14 @@ class CommandeController extends Controller
 
     public function create()
     {
+        $client = Client::find(request()->integer('client'));
+
         return view('commandes.create', $this->donneesFormulaire(new Commande([
             'semi_id' => request()->integer('semi') ?: null,
-            'client_id' => request()->integer('client') ?: null,
+            'client_id' => $client?->id,
+            // Prix de vente attribués au client, modifiables sur la commande.
+            'prix32' => $client?->prix32,
+            'prix42' => $client?->prix42,
         ])));
     }
 
